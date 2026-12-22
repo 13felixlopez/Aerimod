@@ -719,6 +719,94 @@ impl App {
         (self.video_on() || self.playing_as().is_some()).then_some(t)
     }
 
+    fn cast_screen_mode(&self) -> crate::cast_screen::Mode {
+        use crate::{cast_screen, destination::{Destination, Kind}};
+        if cast_screen::app_id().is_some()
+            && let Destination::Remote { kind: Kind::Chromecast, members } = &self.destination
+            && crate::chromecast::has_screen(members)
+        {
+            return self.cast_mode;
+        }
+        cast_screen::Mode::Cover
+    }
+
+    pub(super) fn cast_video_active(&self) -> bool {
+        self.cast_screen_mode() == crate::cast_screen::Mode::Video
+    }
+
+    pub(super) fn publish_cast_text(&self) {
+        use crate::cast_screen::{Mode, Text};
+        if self.destination.kind() != Some(crate::destination::Kind::Chromecast) {
+            crate::cast_screen::publish(Text::default());
+            return;
+        }
+        let mode = self.cast_screen_mode();
+        let track = if mode == Mode::Video { self.playing_track() } else { self.heard_song() };
+        let Some(track) = track else {
+            crate::cast_screen::publish(Text::default());
+            return;
+        };
+        let mut text = Text {
+            mode,
+            track: track.id.clone(),
+            title: track.title.chars().take(240).collect(),
+            artist: track.artist_line().chars().take(240).collect(),
+            cover: track.thumbs.iter()
+                .filter(|thumb| thumb.url.starts_with("https://") && thumb.url.len() <= 2048)
+                .max_by_key(|thumb| thumb.width)
+                .map_or_else(String::new, |thumb| thumb.url.clone()),
+            ..Default::default()
+        };
+        if mode == Mode::Lyrics
+            && let Some((id, _)) = &self.lyrics
+            && (id == &track.id || self.playing_id() == Some(id.as_str()))
+            && let Some(lyrics) = self.lyric_choice()
+        {
+            use crate::lyrics::Sync;
+            let position = self.audio.status.position().saturating_sub(self.audio.status.lyric_latency());
+            let offset = self.lyric_prefs.offset(id, lyrics.provider, lyrics.sync == Sync::Word);
+            let time = ((position.as_secs_f64() - offset) * 1000.0) as i32;
+            let lines = &lyrics.lines;
+            let (start, end) = if lyrics.sync == Sync::None {
+                const PAGE: usize = 6;
+                let pages = lines.len().div_ceil(PAGE);
+                let page = match track.duration.filter(|seconds| *seconds > 0) {
+                    Some(seconds) => (pages as f64 * position.as_secs_f64() / f64::from(seconds)) as usize,
+                    None => (position.as_secs() / 12) as usize,
+                };
+                let start = page.min(pages.saturating_sub(1)) * PAGE;
+                (start, (start + PAGE).min(lines.len()))
+            } else {
+                let next = lines.partition_point(|line| line.start <= time);
+                let start = next.saturating_sub(3);
+                if next > 0 && time < lines[next - 1].end() && !lines[next - 1].instrumental {
+                    text.active = Some(next - 1 - start);
+                }
+                (start, (next + 3).min(lines.len()))
+            };
+            text.lines = lines[start..end].iter().map(|line| line.text.chars().take(125).collect()).collect();
+        }
+        crate::cast_screen::publish(text);
+    }
+
+    pub(super) fn update_cast_screen(&mut self, ctx: &egui::Context) {
+        self.publish_cast_text();
+        match self.cast_screen_mode() {
+            crate::cast_screen::Mode::Video => {
+                if let Some(track) = self.playing_track().filter(|track| track.has_video()).cloned() {
+                    super::nowplaying::video_frame(self, ctx, &track);
+                } else if matches!(self.audio.remote_state(), crate::audio::RemoteState::Playing)
+                    && self.song_video().is_some()
+                {
+                    self.play_music_video();
+                }
+                ctx.request_repaint_after(Duration::from_millis(80));
+            }
+            crate::cast_screen::Mode::Lyrics => ctx.request_repaint_after(Duration::from_millis(100)),
+            crate::cast_screen::Mode::Cover => {}
+        }
+    }
+
     /// What the Song/Video switch shows picked: on a song, whether its music video plays
     /// in its place; on a video, this play's Video choice (or the setting).
     pub(super) fn video_picked(&self) -> bool {
@@ -1013,7 +1101,8 @@ impl App {
         if playing && !heard && self.lyrics_ask.waiting() {
             ctx.request_repaint_after(super::lyrics_ask::STALLED);
         }
-        let seen = super::lyrics_ask::Seen { on_screen: self.lyrics_on_screen(), hidden: self.window_hidden, playing: heard };
+        let casting_lyrics = self.cast_screen_mode() == crate::cast_screen::Mode::Lyrics;
+        let seen = super::lyrics_ask::Seen { on_screen: self.lyrics_on_screen() || casting_lyrics, hidden: self.window_hidden && !casting_lyrics, playing: heard };
         match self.lyrics_ask.poll(now, seen) {
             super::lyrics_ask::Due::Now(track) => {
                 log::debug!("lyrics: asking for {} (on screen: {}, playing: {})", track.id, seen.on_screen, seen.playing);

@@ -2876,8 +2876,8 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_storage(app, ui);
         }
         SettingsTab::About => {
-            settings_updates(app, ui);
             settings_about(app, ui);
+            settings_fork_updates(app, ui);
             if !filtering() {
                 settings_sign_off(app, ui);
             }
@@ -4831,124 +4831,6 @@ fn settings_connections(app: &mut App, ui: &mut Ui) {
     app.remote_enabled = remote_enabled;
 }
 
-/// Settings › Updates.
-fn settings_updates(app: &mut App, ui: &mut Ui) {
-    let state = app.updater.as_ref().map(|u| u.state());
-    let installed = super::updatable();
-    let (mut check, mut restart, mut channel) = (false, false, None);
-    settings_section(ui, tr!("settings-updates"), None, None, |ui| {
-        use crate::update::State;
-        let status = if !installed {
-            tr!("settings-updates-dev-build").to_owned()
-        } else {
-            match &state {
-                Some(State::Checking) => tr!("settings-checking-for-updates").to_owned(),
-                Some(State::UpToDate) => tr!("settings-up-to-date", version = crate::update::current_version()),
-                Some(State::Downloading { version, percent }) => tr!("settings-update-downloading", version = version.as_str(), percent = *percent),
-                Some(State::Ready { version, .. }) => tr!("settings-update-ready", version = version.as_str()),
-                Some(State::Available { version, .. }) => tr!("settings-update-available", version = version.as_str(), step = crate::update::package_step()),
-                Some(State::RateLimited { until }) => {
-                    let secs = until.saturating_duration_since(std::time::Instant::now()).as_secs();
-                    tr!("settings-update-rate-limited", minutes = secs.div_ceil(60).max(1))
-                }
-                Some(State::Failed(e)) => tr!("settings-update-failed", error = e.to_string()),
-                _ => tr!("settings-version", version = crate::update::current_version()),
-            }
-        };
-        let auto_desc = if crate::update::packaged() {
-            tr!("settings-automatic-updates-desc-packaged")
-        } else {
-            tr!("settings-automatic-updates-desc")
-        };
-        setting_row(ui, tr!("settings-automatic-updates"), Some(auto_desc), |ui| {
-            ui.add_enabled_ui(installed, |ui| toggle(ui, &mut app.auto_update, tr!("settings-automatic-updates")));
-        });
-        divider(ui);
-        // A Flatpak gets whichever version Flatpak gives it: there's no channel to pick.
-        if !crate::update::flatpak() {
-            let desc = tr!("extra-channel-release-desc");
-            setting_row(ui, tr!("settings-update-channel"), Some(desc), |ui| {
-                ui.add_enabled_ui(installed, |ui| {
-                    let btn = dropdown_button(ui, if app.update_nightly { tr!("settings-nightly") } else { tr!("settings-stable") }, 140.0, tr!("settings-update-channel"));
-                    widgets::menu_popup(&btn).show(|ui| {
-                        widgets::menu_body(ui, 140.0);
-                        for (label, nightly) in [(tr!("settings-stable"), false), (tr!("settings-nightly"), true)] {
-                            if option_row(ui, label, nightly == app.update_nightly).clicked() {
-                                channel = Some(nightly);
-                                ui.close();
-                            }
-                        }
-                    });
-                });
-            });
-            divider(ui);
-        }
-        setting_row(ui, tr!("settings-status"), Some(&status), |ui| {
-            if !installed {
-                return;
-            }
-            match &state {
-                Some(State::Ready { .. }) => restart = pill(ui, tr!("settings-restart-to-update"), Some(icon::SPARKLES), true).clicked(),
-                // A Flatpak has nothing to download: Flatpak updates it.
-                Some(State::Available { url, .. }) if !crate::update::flatpak() => {
-                    if pill(ui, tr!("settings-download"), Some(icon::SPARKLES), true).clicked() {
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-                    }
-                }
-                Some(State::Checking | State::Downloading { .. }) => {
-                    widgets::loader(ui);
-                }
-                _ => check = pill(ui, tr!("settings-check-now"), None, false).clicked(),
-            }
-        });
-        // The other kind of Linux install, still there beside this one.
-        if let Some((kind, cmd)) = crate::update::other_copy() {
-            divider(ui);
-            setting_row(ui, tr!("settings-another-copy"), Some(&tr!("settings-another-copy-desc", kind = kind.to_string(), cmd = cmd.to_string())), |_| {});
-        }
-        // Release notes for the version that's ready, else the one running.
-        let (notes_v, ready) = match &state {
-            Some(State::Ready { version, .. } | State::Available { version, .. }) => (version.clone(), true),
-            _ => (crate::update::current_version(), false),
-        };
-        if let Some(md) = app.updater.as_ref().and_then(|u| u.notes(&notes_v)).filter(|_| !filtering()) {
-            divider(ui);
-            let id = egui::Id::unique(("whats-new-open", &notes_v));
-            let mut open = ui.data(|d| d.get_temp(id)).unwrap_or(ready);
-            ui.add_space(12.0);
-            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
-            let resp = widgets::named(resp, tr!("settings-whats-new")).on_hover_cursor(egui::CursorIcon::PointingHand);
-            widgets::icon_at(ui, pos2(rect.left() + 8.0, rect.center().y), if open { icon::CHEVRON_DOWN } else { icon::CHEVRON_RIGHT }, 16.0, theme::text());
-            ui.painter().text(pos2(rect.left() + 24.0, rect.center().y), Align2::LEFT_CENTER, tr!("settings-whats-new-in", version = notes_v.to_string()), theme::semibold(14.0), theme::text());
-            if resp.clicked() {
-                open = !open;
-                ui.data_mut(|d| d.insert_temp(id, open));
-            }
-            if open {
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    ui.add_space(24.0);
-                    ui.vertical(|ui| {
-                        crate::ui::notes::show(ui, &crate::ui::notes::parse(&md), 13.5);
-                        ui.add_space(6.0);
-                        crate::ui::notes::github_link(ui);
-                    });
-                });
-            }
-            ui.add_space(12.0);
-        }
-    });
-    if let Some(nightly) = channel {
-        app.set_update_nightly(nightly);
-    }
-    if check && let Some(u) = &app.updater {
-        u.check();
-    }
-    if restart {
-        app.restart_to_update(ui.ctx());
-    }
-}
-
 /// The fixed in-window shortcuts, below the editable ones.
 fn settings_shortcuts(ui: &mut Ui) {
     settings_section(ui, tr!("settings-other-keyboard-shortcuts"), None, None, |ui| {
@@ -5005,11 +4887,11 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         // Text can't be selected in the app: the version for a bug report is copied
         // with the button, or a double-click on the row.
         // The bare version, as the bug report's version field wants it.
-        let version = crate::update::build_version();
+        let version = crate::install::build_version();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);
-        let row = setting_row_response(ui, &format!("Aeri {version}"), Some(tr!("settings-about-tagline")), 210.0, |ui| {
+        let row = setting_row_response(ui, &format!("Aira mod {version}"), Some(tr!("settings-about-tagline")), 210.0, |ui| {
             let p = pill(ui, tr!("settings-copy"), Some(icon::COPY), false);
             (copy, on_pill) = (p.clicked(), p.contains_pointer());
         });
@@ -5053,19 +4935,58 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
     });
 }
 
-/// The last thing on the page: the app icon, its name and its download count.
+fn settings_fork_updates(app: &mut App, ui: &mut Ui) {
+    use crate::updates::{RELEASES, Status};
+
+    let status = app.updates.status();
+    settings_section(ui, tr!("settings-updates"), None, None, |ui| {
+        let detail = match &status {
+            Status::Idle => None,
+            Status::Checking => Some(tr!("settings-fork-update-checking").to_owned()),
+            Status::Current => Some(tr!("settings-fork-update-current").to_owned()),
+            Status::Available(update) => {
+                Some(tr!("settings-fork-update-available", version = update.version.as_str()))
+            }
+            Status::Downloading => Some(tr!("settings-fork-update-downloading").to_owned()),
+            Status::Ready(_) => Some(tr!("settings-fork-update-ready").to_owned()),
+            Status::Failed => Some(tr!("settings-fork-update-failed").to_owned()),
+        };
+        setting_row(ui, tr!("settings-fork-update-title"), detail.as_deref(), |ui| {
+            match status {
+                Status::Available(ref update) if update.can_install() => {
+                    if pill(ui, tr!("settings-fork-update-download"), None, false).clicked() {
+                        app.updates.download(&app.backend, ui.ctx(), update.clone());
+                    }
+                }
+                Status::Ready(ref path) => {
+                    if pill(ui, tr!("settings-fork-update-install"), None, false).clicked() {
+                        match std::process::Command::new(path).spawn() {
+                            Ok(_) => app.quit(ui.ctx()),
+                            Err(error) => {
+                                log::warn!("Aira mod update: starting setup: {error}");
+                                app.toast(tr!("settings-fork-update-failed"));
+                            }
+                        }
+                    }
+                }
+                Status::Idle | Status::Current | Status::Failed => {
+                    if pill(ui, tr!("settings-fork-update-check"), None, false).clicked() {
+                        app.updates.check(&app.backend, ui.ctx());
+                    }
+                }
+                Status::Available(_) | Status::Checking | Status::Downloading => {}
+            }
+        });
+        ui.hyperlink_to(tr!("settings-fork-update-releases"), RELEASES);
+    });
+}
+
+/// The last thing on the page: the app icon and its name.
 fn settings_sign_off(app: &mut App, ui: &mut Ui) {
-    let downloads = app.updater.as_ref().and_then(|u| u.downloads());
-    let text = match downloads {
-        // The number for the language to pick its plural by; shown with its separators.
-        Some(n) => tr!("settings-downloads-and-counting", count = n, shown = thousands(n)),
-        None => tr!("settings-counting-downloads").to_owned(),
-    };
     ui.add_space(40.0);
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 76.0), Sense::hover());
     icon_at(ui, crate::appicon::get(app.app_icon), Rect::from_center_size(pos2(rect.center().x, rect.top() + 22.0), vec2(44.0, 44.0)));
-    ui.painter().text(pos2(rect.center().x, rect.top() + 58.0), Align2::CENTER_CENTER, "Aeri", theme::bold(17.0), theme::text());
-    ui.painter().text(pos2(rect.center().x, rect.top() + 82.0), Align2::CENTER_CENTER, text, theme::regular(13.0), theme::text_dim());
+    ui.painter().text(pos2(rect.center().x, rect.top() + 58.0), Align2::CENTER_CENTER, "Aira mod", theme::bold(17.0), theme::text());
 }
 
 /// Settings › Network: the stream fallback, proxy, and connection test.
@@ -5436,6 +5357,24 @@ pub(super) fn play_on_menu(app: &mut App, opened: bool, popup: egui::Popup, widt
                 return;
             }
             let found = destination::receivers();
+            if found.iter().any(destination::Receiver::has_screen) {
+                use crate::cast_screen::{self, Mode};
+                widgets::menu_divider(ui);
+                super::nowplaying::menu_caption(ui, tr!("settings-cast-screen"));
+                let configured = cast_screen::app_id().is_some();
+                for mode in Mode::ALL {
+                    let active = if configured { app.cast_mode } else { Mode::Cover };
+                    if ui.add_enabled_ui(configured || mode == Mode::Cover, |ui| option_row(ui, mode.label(), mode == active)).inner.clicked() {
+                        app.cast_mode = mode;
+                        app.publish_cast_text();
+                    }
+                }
+                if !configured {
+                    ui.label(tr!("settings-cast-receiver-required"));
+                }
+                widgets::menu_divider(ui);
+                super::nowplaying::menu_caption(ui, tr!("settings-output-device"));
+            }
             let state = app.audio.remote_state();
             for r in &found {
                 if speaker_row(ui, r, app.destination.has(&r.id), &state).clicked() {

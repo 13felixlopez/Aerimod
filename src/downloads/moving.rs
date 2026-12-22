@@ -1,5 +1,5 @@
 //! The downloads folder moved to the app's new name, once the listener says so:
-//! `Music\ytm-rs` to `Music\Aeri`, with every file in it.
+//! `Music\ytm-rs` to `Music\Aira mod`, with every file in it.
 //!
 //! The index has each song's whole path, so what's on disk and what's recorded can't change
 //! in one go, and the app can be closed or killed between any two steps. The order, and what

@@ -1,4 +1,4 @@
-# Translating Aeri
+# Translating Aira mod
 
 Thanks for helping! The app's own text (its buttons, menus, settings and notices) lives in `locales/`, one folder per language. English, in `locales/en-US/`, is the source.
 

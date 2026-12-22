@@ -868,6 +868,7 @@ pub struct App {
     /// Where the music plays ("Play on"), and its name, for when it's not there; and the
     /// sound cards last listed there.
     destination: crate::destination::Destination,
+    cast_mode: crate::cast_screen::Mode,
     destination_name: String,
     output_devices: Vec<crate::audio::OutputDevice>,
     /// When speakers were last wanted here (the "Play on" menu up, or the setting turned on):
@@ -1124,24 +1125,9 @@ pub struct App {
     /// Whether the downloads move to the folder by the app's new name.
     move_downloads: move_downloads::MoveDownloads,
 
-    // updates
-    updater: Option<crate::update::Updater>,
     /// The cache Settings › Storage measures and clears.
     storage: crate::cache::Storage,
-    auto_update: bool,
-    /// Updates from the nightly channel rather than stable.
-    update_nightly: bool,
-    /// When the last automatic update check ran (app time, s).
-    update_checked: Option<f64>,
-    update_announced: bool,
-    /// The last version a packaged copy said was out, so it says so once per version.
-    update_seen: Option<String>,
-    /// Release notes dialog (update ready, or "See all notes").
-    notes_dialog: Option<notes::NotesDialog>,
-    /// Version whose "Updated to" card is showing, on the first launch after an update.
-    whats_new: Option<String>,
-    /// The user picked "Restart to update": install on exit, then relaunch.
-    restart_for_update: bool,
+    updates: crate::updates::Updater,
     /// Settings › Network: the saved proxy setting (`proxy::active()` is this run's),
     /// the mode picked on the page, the custom address being typed, its error, and
     /// the last connection test (`Some(None)` while one runs).
@@ -1592,6 +1578,7 @@ impl App {
             video_choice: None,
             music_videos: Default::default(),
             destination: crate::destination::Destination::parse(&get("output_device").unwrap_or_default()),
+            cast_mode: crate::cast_screen::Mode::parse(&get("cast_mode").unwrap_or_default()),
             destination_name: get("output_device_name").unwrap_or_default(),
             output_devices: Vec::new(),
             speakers_wanted: None,
@@ -1599,15 +1586,8 @@ impl App {
             pinned_b,
             pin_devices: Vec::new(),
             language,
-            updater: None,
             storage: Default::default(),
-            auto_update: get("auto_update").is_none_or(|v| v == "1"),
-            update_nightly: crate::update::launch_nightly(
-                get("update_channel").as_deref(),
-                get("last_version").as_deref(),
-                &crate::update::build_version(),
-                crate::update::flatpak(),
-            ),
+            updates: Default::default(),
             close_to_tray: get("close_to_tray").is_some_and(|v| v == "1"),
             autostart: crate::autostart::Start::from_key(&get("autostart").unwrap_or_default()),
             autostart_error: None,
@@ -1621,7 +1601,7 @@ impl App {
             disable_rtss,
             app_icon,
             tray: None,
-            window_title: "Aeri".to_owned(),
+            window_title: "Aira mod".to_owned(),
             song_notifications: get("song_notifications").is_some_and(|v| v == "1"),
             media_controls: get("media_controls").is_none_or(|v| v == "1"),
             notifier: None,
@@ -1640,18 +1620,6 @@ impl App {
             trim: Trim::No,
             good_window: get("window"),
             sidebar_collapsed: get("sidebar_collapsed").is_some_and(|v| v == "1"),
-            update_checked: None,
-            update_announced: false,
-            update_seen: get("update_seen"),
-            notes_dialog: None,
-            // First launch of a newer version than last time: show what changed.
-            // YTM_WHATS_NEW=1 shows the card for this version regardless.
-            whats_new: {
-                let current = crate::update::current_version();
-                let last = get("last_version");
-                (std::env::var_os("YTM_WHATS_NEW").is_some() || last.is_some_and(|v| crate::update::newer(&current, &v))).then_some(current)
-            },
-            restart_for_update: false,
             proxy_saved: crate::proxy::active().clone(),
             proxy_mode: crate::proxy::active().clone(),
             proxy_url: match crate::proxy::active() {
@@ -2402,8 +2370,7 @@ impl App {
     }
 
     fn clear_cache(&mut self, ctx: &egui::Context) {
-        use crate::update::State;
-        let keep_updates = self.updater.as_ref().is_some_and(|u| matches!(u.state(), State::Downloading { .. } | State::Ready { .. }));
+        let keep_updates = matches!(self.updates.status(), crate::updates::Status::Downloading | crate::updates::Status::Ready(_));
         self.storage.clear(ctx, self.backend.data_dir(), keep_updates);
     }
 
@@ -2717,6 +2684,7 @@ impl eframe::App for App {
         self.save_hidden(ctx, frame);
         self.trim_hidden(ctx);
         comments::sweep_gifs();
+        self.update_cast_screen(ctx);
         self.ask_lyrics(ctx);
         self.sync_spectrum();
         // Nothing takes a video's frames now, while its decoder would go on working in bursts.
@@ -2724,7 +2692,7 @@ impl eframe::App for App {
             self.drop_cover_clip(now);
         }
         // Picture in picture goes on with the video, on the way there and back included.
-        if (self.window_hidden || (self.mini.busy() && !mini::video_active())) && self.video.take().is_some() {
+        if !self.cast_video_active() && (self.window_hidden || (self.mini.busy() && !mini::video_active())) && self.video.take().is_some() {
             self.video_frame = None;
             self.glow = None;
             self.restore_art();
@@ -2737,8 +2705,10 @@ impl eframe::App for App {
         self.sync_song_notification(ctx);
         self.sync_scrobbles();
         self.sync_history();
+        if let Some(version) = self.updates.tick(&self.backend, ctx) {
+            self.toast(crate::tr!("settings-fork-update-available", version = version.as_str()));
+        }
         self.sync_server_queue(refocused, now);
-        self.tick_updates(ctx, now);
         let np = widgets::NowPlaying {
             song: self.playing_song(),
             // Autoplay moved on from it, say: its play button starts it again.
@@ -3214,7 +3184,7 @@ impl eframe::App for App {
         if np > 0.001 {
             theme::set_mode(&ctx, false);
             nowplaying::overlay(self, &ctx, now);
-        } else if self.cover_clip.is_some() || self.video.is_some() {
+        } else if self.cover_clip.is_some() || (self.video.is_some() && !self.cast_video_active()) {
             // Now playing's closed, and its own cleanup only runs while it's drawn.
             self.drop_cover_clip(now);
             self.video = None;
@@ -3227,8 +3197,6 @@ impl eframe::App for App {
         self.draw_move_downloads(&ctx, frame);
         palette::show(self, &ctx);
         hotkeys::capture_dialog(self, &ctx);
-        notes::card(self, &ctx);
-        notes::dialog(self, &ctx);
         shell::suggestions(self, &ctx);
         recognize::inline(self, &ctx);
         shell::toast(self, &ctx);
@@ -3321,15 +3289,7 @@ impl eframe::App for App {
             bg.destroy(gl);
             crate::shader::destroy_glass(gl);
         }
-        // A downloaded update installs as the app closes (and relaunches it when the
-        // user asked to restart).
-        let update_ready = self.updater.as_ref().is_some_and(|u| matches!(u.state(), crate::update::State::Ready { .. }));
-        if let Some(u) = &self.updater
-            && (self.restart_for_update || self.auto_update || (self.restart_app && update_ready))
-        {
-            u.install(self.restart_for_update || self.restart_app);
-        }
-        if self.restart_app && !update_ready {
+        if self.restart_app {
             relaunch();
         }
     }
@@ -3442,8 +3402,7 @@ impl App {
         storage.set_string("pinned_b", pb.map(|d| d.key()).unwrap_or_default());
         storage.set_string("pinned_b_name", pb_name.unwrap_or_default());
         storage.set_string("language", self.language.clone().unwrap_or_default());
-        storage.set_string("auto_update", b(self.auto_update));
-        storage.set_string("update_channel", if self.update_nightly { "nightly" } else { "stable" }.to_owned());
+
         // eframe has just saved the window's geometry. Minimized or in the tray that's
         // 0×0 at -32000, which would reopen as a speck: keep the last real one instead.
         // Covered by other windows, it's where it is.
@@ -3473,16 +3432,10 @@ impl App {
         let start = START_PAGES.iter().find(|(.., p)| *p == self.start_page).map_or("home", |(k, ..)| k);
         storage.set_string("start_page", start.to_owned());
         storage.set_string("sidebar_collapsed", b(self.sidebar_collapsed));
+        storage.set_string("cast_mode", self.cast_mode.key().to_owned());
         storage.set_string("youtube_links", b(self.youtube_links));
         storage.set_string("hidden_home_sections", serde_json::to_string(&self.hidden_home).unwrap_or_default());
         storage.set_string("hidden_tracks", serde_json::to_string(&*self.hidden_tracks).unwrap_or_default());
-        // Pretend versions (dev hook) mustn't decide the real "what's new".
-        if std::env::var_os("YTM_UPDATE_AS").is_none() {
-            storage.set_string("last_version", crate::update::current_version());
-        }
-        if let Some(v) = &self.update_seen {
-            storage.set_string("update_seen", v.clone());
-        }
         storage.set_string("discord_enabled", b(self.discord_enabled));
         storage.set_string("discord", serde_json::to_string(&self.discord_prefs).unwrap_or_default());
         storage.set_string("remote_enabled", b(self.remote_enabled));
@@ -3607,7 +3560,7 @@ fn frame_pace(raw: &egui::RawInput, full_rate: bool) {
 fn relaunch() {
     let Ok(exe) = std::env::current_exe() else { return };
     log::info!("restarting");
-    crate::update::start_after_exit(&exe);
+    crate::install::start_after_exit(&exe);
 }
 
 /// The last unfiltered Home feed, shown at launch until the new one arrives.
@@ -3930,14 +3883,6 @@ mod art_handover_tests {
             assert!((share - 1.0).abs() < 1e-4);
         }
     }
-}
-
-/// Whether this is the installed or the portable app, or the .deb, the .rpm, the Arch
-/// package or a Flatpak (which only say a new version is out): updates only apply there.
-/// It can't change while running, and the check touches the disk, so it runs once.
-fn updatable() -> bool {
-    static UPDATABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *UPDATABLE.get_or_init(|| crate::update::installed() || crate::update::portable_dir().is_some() || crate::update::packaged())
 }
 
 pub fn fmt_time(secs: u32) -> String {

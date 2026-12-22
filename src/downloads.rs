@@ -134,7 +134,7 @@ static STATE: LazyLock<RwLock<State>> =
 
 /// The default folder's name in the Music folder, and the one it had before the app was
 /// renamed, which those who have it keep.
-const DEFAULT_NAMES: [&str; 2] = ["Aeri", "ytm-rs"];
+const DEFAULT_NAMES: [&str; 2] = ["Aira mod", "ytm-rs"];
 
 /// The system's Music folder. `YTM_MUSIC_DIR` is another to use, for test runs: without it
 /// they'd be in the listener's own.
@@ -2561,11 +2561,11 @@ mod tests {
         let music = std::env::temp_dir().join(format!("ytm-rs-default-folder-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&music);
         std::fs::create_dir_all(&music).unwrap();
-        let (old, new, away) = (music.join("ytm-rs").join("a.m4a"), music.join("Aeri").join("b.m4a"), PathBuf::from("/media/away/ytm-rs/c.m4a"));
+        let (old, new, away) = (music.join("ytm-rs").join("a.m4a"), music.join("Aira mod").join("b.m4a"), PathBuf::from("/media/away/ytm-rs/c.m4a"));
         let pick = |saved: &str, songs: &[&PathBuf]| pick_default_name(saved, &music, Some(songs.iter().map(|p| p.as_path())));
         // Nothing from before: the new name, also after a first run that never saved it.
-        assert_eq!(pick("", &[]), "Aeri");
-        assert_eq!(pick("", &[&new]), "Aeri");
+        assert_eq!(pick("", &[]), "Aira mod");
+        assert_eq!(pick("", &[&new]), "Aira mod");
         // Songs recorded, their folder deleted or on a drive that's away, or a record that can't be read.
         assert_eq!(pick("", &[&old]), "ytm-rs");
         assert_eq!(pick("", &[&new, &away]), "ytm-rs");
@@ -2574,11 +2574,11 @@ mod tests {
         std::fs::create_dir_all(music.join("ytm-rs")).unwrap();
         assert_eq!(pick("", &[]), "ytm-rs");
         // Settled: whatever comes or goes since.
-        assert_eq!(pick("Aeri", &[&old]), "Aeri");
+        assert_eq!(pick("Aira mod", &[&old]), "Aira mod");
         std::fs::remove_dir_all(music.join("ytm-rs")).unwrap();
         assert_eq!(pick("ytm-rs", &[]), "ytm-rs");
         // Not a name of ours: as if none was saved.
-        assert_eq!(pick("../x", &[]), "Aeri");
+        assert_eq!(pick("../x", &[]), "Aira mod");
         std::fs::remove_dir_all(&music).unwrap();
     }
 

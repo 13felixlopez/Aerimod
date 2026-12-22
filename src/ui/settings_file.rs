@@ -12,7 +12,7 @@ use super::App;
 /// What a settings file says it is: the app's old name, which older versions look for too.
 const APP: &str = "ytm-rs settings";
 /// What one may say as well.
-const APP_NOW: &str = "Aeri settings";
+const APP_NOW: &str = "Aira mod settings";
 const VERSION: u32 = 1;
 /// No file of preferences comes close; a bigger one isn't read.
 pub const MAX_BYTES: u64 = 1 << 20;
@@ -46,7 +46,7 @@ pub const KEYS: &[&str] = &[
     "mini_all_spaces", "mini_lyrics", "mini_translation", "mini_lyrics_autohide", "mini_swipe_to_corner", "mini_cover_bg", "mini_pill_extended", "mini_cover_blur",
     "mini_cover_opacity", "mini_pill_opacity",
     // Updates and Discord
-    "auto_update", "update_channel", "discord_enabled", "discord",
+    "cast_mode", "discord_enabled", "discord",
 ];
 
 /// The preferences saved as a number. The rest are saved as 1 or 0, apart from
@@ -143,7 +143,7 @@ impl App {
     pub(super) fn pick_settings_export(&self, ctx: &egui::Context) {
         let (slot, ctx) = (self.settings_file.clone(), ctx.clone());
         std::thread::spawn(move || {
-            let dialog = rfd::FileDialog::new().set_title(crate::tr!("settings-export-settings-title")).set_file_name("Aeri settings.json").add_filter("JSON", &["json"]);
+            let dialog = rfd::FileDialog::new().set_title(crate::tr!("settings-export-settings-title")).set_file_name("Aira mod settings.json").add_filter("JSON", &["json"]);
             if let Some(path) = super::picking(|| dialog.save_file()) {
                 *slot.lock().unwrap() = Some(Picked::Export(path));
                 ctx.request_repaint();
@@ -235,7 +235,7 @@ mod tests {
             ("session", "secret"),
             ("window", "(maximized:true)"),
             ("download_dir", "D:\\Music"),
-            ("download_default", "Aeri"),
+            ("download_default", "Aira mod"),
             ("download_move_asked", "1"),
             ("output_device", "speakers"),
             ("autostart", "tray"),
@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn a_file_by_either_of_the_apps_names_is_imported() {
-        for app in ["ytm-rs settings", "Aeri settings"] {
+        for app in ["ytm-rs settings", "Aira mod settings"] {
             let text = serde_json::json!({ "app": app, "version": 1, "settings": { "theme": "ytm-rs" } }).to_string();
             let settings = parse(&text).unwrap();
             // The theme by its old id is the app's own, once the app starts again with it.

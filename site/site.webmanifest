@@ -1,6 +1,6 @@
 {
-  "name": "Aeri",
-  "short_name": "Aeri",
+  "name": "Aira mod",
+  "short_name": "Aira mod",
   "description": "A fast, native YouTube Music desktop app written in Rust.",
   "start_url": "./",
   "display": "browser",

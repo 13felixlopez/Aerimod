@@ -1,11 +1,11 @@
-//! Discord, Last.fm, ListenBrainz, remote control, the system media controls, the app icon, updates and the tray.
+//! Discord, Last.fm, ListenBrainz, remote control, the system media controls, the app icon and the tray.
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use crate::backend;
 
-use super::{App, dev_var, notes, updatable};
+use super::{App, dev_var};
 
 impl App {
     pub(super) fn set_discord_enabled(&mut self, enabled: bool) {
@@ -384,65 +384,6 @@ impl App {
         log::info!("app icon: {id}");
     }
 
-    /// Automatic update checks: shortly after launch, then every six hours.
-    pub(super) fn tick_updates(&mut self, ctx: &egui::Context, now: f64) {
-        use crate::update::{State, Updater};
-        if self.updater.is_none() {
-            let c = ctx.clone();
-            self.updater = Some(Updater::new(self.backend.data_dir(), self.update_nightly, move || c.request_repaint()));
-        }
-        let Some(u) = self.updater.clone() else { return };
-        // After a check GitHub turned down for its rate limit (a manual one too), again when the limit ends.
-        let next = match u.state() {
-            State::RateLimited { until } => now + until.saturating_duration_since(std::time::Instant::now()).as_secs_f64(),
-            _ => self.update_checked.map_or(8.0, |t| t + 6.0 * 3600.0),
-        };
-        let due = now >= next && !matches!(u.state(), State::Ready { .. });
-        let enabled = self.auto_update && updatable() && dev_var("YTM_BACKGROUND").is_none_or(|_| dev_var("YTM_UPDATE_FORCE").is_some() || dev_var("YTM_UPDATE_FEED").is_some());
-        if enabled && due {
-            self.update_checked = Some(now);
-            u.check();
-        } else if enabled && !matches!(u.state(), State::Ready { .. }) {
-            // An idle app doesn't repaint on its own: wake up when the next check is due.
-            ctx.request_repaint_after(Duration::from_secs_f64((next - now).max(0.5) + 0.1));
-        }
-        match u.state() {
-            State::Ready { version, .. } if !self.update_announced => {
-                self.update_announced = true;
-                self.notes_dialog = Some(notes::NotesDialog { version, ready: true });
-            }
-            // A packaged copy (.deb, .rpm, Arch, Flatpak): once per version, not every launch (the sidebar keeps saying so).
-            State::Available { version, .. } if !self.update_announced && self.update_seen.as_ref() != Some(&version) => {
-                self.update_announced = true;
-                self.update_seen = Some(version.clone());
-                self.notes_dialog = Some(notes::NotesDialog { version, ready: true });
-            }
-            _ => {}
-        }
-    }
-
-    /// Switch between the stable and nightly update channels, and look for an update
-    /// on the new one if updates are automatic.
-    pub(super) fn set_update_nightly(&mut self, nightly: bool) {
-        if nightly == self.update_nightly {
-            return;
-        }
-        self.update_nightly = nightly;
-        log::info!("update channel: {}", if nightly { "nightly" } else { "stable" });
-        if let Some(u) = &self.updater {
-            u.set_nightly(nightly);
-            if self.auto_update && updatable() {
-                u.check();
-            }
-        }
-    }
-
-    /// Close the app so the downloaded update installs, then relaunch it.
-    pub(super) fn restart_to_update(&mut self, ctx: &egui::Context) {
-        self.restart_for_update = true;
-        self.quit(ctx);
-    }
-
     /// Close and start again, e.g. so a new proxy setting takes effect.
     pub(super) fn restart(&mut self, ctx: &egui::Context) {
         self.restart_app = true;
@@ -739,7 +680,7 @@ fn window_title(song: Option<(&str, String)>) -> String {
     match song {
         Some((title, artist)) if !artist.is_empty() => format!("{title} – {artist}"),
         Some((title, _)) if !title.is_empty() => title.to_owned(),
-        _ => "Aeri".to_owned(),
+        _ => "Aira mod".to_owned(),
     }
 }
 
@@ -855,8 +796,8 @@ mod tests {
     fn window_title_is_the_song() {
         assert_eq!(window_title(Some(("Get Lucky", "Daft Punk".to_owned()))), "Get Lucky – Daft Punk");
         assert_eq!(window_title(Some(("Get Lucky", String::new()))), "Get Lucky");
-        assert_eq!(window_title(Some(("", String::new()))), "Aeri");
-        assert_eq!(window_title(None), "Aeri");
+        assert_eq!(window_title(Some(("", String::new()))), "Aira mod");
+        assert_eq!(window_title(None), "Aira mod");
     }
 
     #[test]

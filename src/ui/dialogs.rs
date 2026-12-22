@@ -150,7 +150,6 @@ impl App {
             || self.done_adds.waiting()
             || !self.download_confirmations.is_empty()
             || self.backup_prompt == BackupPrompt::Open
-            || self.notes_dialog.is_some()
             || self.palette.is_open()
             || self.hotkeys.capturing()
             || egui::Popup::is_any_open(ctx)

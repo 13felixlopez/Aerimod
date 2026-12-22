@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Aira mod
+GenericName=Music Player
+Comment=Native YouTube Music client
+Exec=aira-mod %u
+Icon=aira-mod
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=youtube;yt;music;player;aira-mod;
+StartupWMClass=aira-mod
+MimeType=x-scheme-handler/aira-mod;

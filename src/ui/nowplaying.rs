@@ -2210,7 +2210,7 @@ pub(super) fn set_video_quality(app: &mut App, height: u32) {
 /// step with what's playing.
 pub(super) fn video_frame(app: &mut App, ctx: &egui::Context, track: &crate::model::Track) -> Option<egui::TextureHandle> {
     // Nothing to show it on: `logic` has stopped the decoder and it stays stopped.
-    if app.window_hidden || (app.mini.busy() && !super::mini::video_active()) {
+    if !app.cast_video_active() && (app.window_hidden || (app.mini.busy() && !super::mini::video_active())) {
         return None;
     }
     if app.video.as_ref().is_none_or(|(id, ..)| *id != track.id) {
@@ -2227,6 +2227,7 @@ pub(super) fn video_frame(app: &mut App, ctx: &egui::Context, track: &crate::mod
         return None;
     }
     if let Some(frame) = player.take_due() {
+        crate::cast_screen::publish_frame(&track.id, &frame.image);
         // The background following the picture, a few times a second.
         if app.look().background.video_backdrop && ctx.input(|i| i.time) - app.video_art_at > 0.25 {
             app.video_art_at = ctx.input(|i| i.time);

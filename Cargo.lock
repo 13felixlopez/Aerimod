@@ -8350,8 +8350,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "ytm-rs"
-version = "0.5.0"
+name = "aira-mod"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

@@ -675,7 +675,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             ui.multiply_opacity(a);
         }
         let (r, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
-        // Aeri's own mark, whichever app icon is picked; on whole pixels, so it stays sharp.
+        // Aira mod's own mark, whichever app icon is picked; on whole pixels, so it stays sharp.
         let ppp = ui.ctx().pixels_per_point();
         let mark = Rect::from_min_size(r.min.round_to_pixels(ppp), r.size().round_to_pixels(ppp));
         super::pages::icon_at(ui, crate::appicon::get(crate::appicon::CLASSIC), mark);
@@ -685,7 +685,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         ui.add_space(8.0);
         let logo = app.look().app.top_bar.clone();
         let text_r = if logo.logo_text.is_empty() {
-            ui.label(egui::RichText::new("Aeri").font(theme::bold(22.0)).color(theme::text())).rect
+            ui.label(egui::RichText::new("Aira mod").font(theme::bold(22.0)).color(theme::text())).rect
         } else {
             logo_name(ui, &logo, app.accent_color())
         };
@@ -785,19 +785,9 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     ui.add_space(14.0 - 4.0 * t);
 
     let transferring = super::transfer::sidebar_visible(app, ui.input(|i| i.time));
-    // A downloaded update (Restart), or for a packaged copy a new one that's out (its notes).
-    let (ready, available) = match app.updater.as_ref().map(|u| u.state()) {
-        Some(crate::update::State::Ready { version, .. }) => (Some(version), false),
-        Some(crate::update::State::Available { version, .. }) => (Some(version), true),
-        _ => (None, false),
-    };
-    // Settings' row, however tall the theme makes it, the transfer card and the update's:
-    // the list ends above them rather than run under them.
-    // Each card is 6 pt and the gap egui leaves below its row, then the card: the transfer's
-    // 58 pt, the update's 52.
     let card_h = |h: f32| 6.0 + ui.spacing().item_spacing.y + h;
     let divider_h = if item.hide_divider { 0.0 } else { 1.0 + 16.0 + ui.spacing().item_spacing.y };
-    let bottom_h = nav_h + 8.0 + divider_h + if transferring { card_h(58.0) } else { 0.0 } + if ready.is_some() { card_h(52.0) } else { 0.0 };
+    let bottom_h = nav_h + 8.0 + divider_h + if transferring { card_h(58.0) } else { 0.0 };
     let list_h = (ui.available_height() - bottom_h).max(0.0);
     let bars = if t > 0.0 { egui::scroll_area::ScrollBarVisibility::AlwaysHidden } else { egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded };
     ui.allocate_ui(vec2(ui.available_width(), list_h), |ui| {
@@ -983,37 +973,12 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         ui.painter().rect_filled(line, 0.0, theme::glass(0.08));
         ui.add_space(8.0);
     }
-    let mut restart = false;
     ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
         nav(ui, icon::SETTINGS, crate::tr!("settings-title"), Page::Settings, app.settings_open, &mut go_to);
         if transferring {
             super::transfer::sidebar_card(app, ui, collapsed, a, icon_x);
         }
-        if let Some(v) = &ready {
-            ui.add_space(6.0);
-            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::click());
-            let title = if available { crate::tr!("window-update-available") } else { crate::tr!("settings-restart-to-update") };
-            let mut resp = named(resp, title).on_hover_cursor(egui::CursorIcon::PointingHand);
-            if collapsed {
-                resp = resp.on_hover_text(if available { crate::tr!("window-release-available", version = v.as_str()) } else { crate::tr!("window-update-to", version = v.as_str()) });
-            }
-            let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
-            ui.painter().rect_filled(rect, theme::corner(12.0), theme::with_alpha(look.accent, 0.22 + 0.12 * h));
-            icon_at(ui, pos2(rect.left() + icon_x, rect.center().y), icon::SPARKLES, 18.0, theme::text());
-            if a > 0.0 {
-                ui.painter().text(pos2(rect.left() + 46.0, rect.top() + 17.0), Align2::LEFT_CENTER, title, theme::semibold(13.5), theme::with_alpha(theme::text(), a));
-                ui.painter().text(pos2(rect.left() + 46.0, rect.top() + 35.0), Align2::LEFT_CENTER, format!("Aeri {v}"), theme::regular(12.0), theme::with_alpha(theme::text(), 0.75 * a));
-            }
-            if resp.clicked() && available {
-                app.notes_dialog = Some(super::notes::NotesDialog { version: v.clone(), ready: true });
-            } else {
-                restart = resp.clicked();
-            }
-        }
     });
-    if restart {
-        app.restart_to_update(ui.ctx());
-    }
     if let Some(page) = go_to {
         app.actions.push(Action::Go(page));
     }

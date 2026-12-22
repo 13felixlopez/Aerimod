@@ -881,9 +881,10 @@ impl App {
 
     /// Plays on `to` from now on, `name` saying which it is while it isn't found.
     pub(super) fn set_destination(&mut self, to: crate::destination::Destination, name: String) {
-        self.audio.send(crate::audio::AudioCmd::SetDestination(to.clone()));
         self.destination = to;
         self.destination_name = name;
+        self.publish_cast_text();
+        self.audio.send(crate::audio::AudioCmd::SetDestination(self.destination.clone()));
     }
 
     /// The keyboard shortcut for it (Settings > Keyboard shortcuts): jump between the two

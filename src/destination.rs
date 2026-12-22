@@ -161,9 +161,17 @@ impl Receiver {
         self.ways.iter().find(|w| w.kind() == kind)
     }
 
+    pub fn has_screen(&self) -> bool {
+        matches!(self.way(Kind::Chromecast), Some(Way::Chromecast(speaker)) if speaker.screen)
+    }
+
     /// The way it plays best, alone.
     pub fn best(&self) -> Kind {
-        self.ways.first().map_or(Kind::AirPlay, Way::kind)
+        if self.has_screen() {
+            Kind::Chromecast
+        } else {
+            self.ways.first().map_or(Kind::AirPlay, Way::kind)
+        }
     }
 }
 

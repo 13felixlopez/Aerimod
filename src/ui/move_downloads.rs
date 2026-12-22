@@ -36,10 +36,6 @@ impl MoveDownloads {
         matches!(self, Self::Moving(..))
     }
 
-    /// Still to be asked or answered: the card about the new version waits for it.
-    pub(super) fn pending(&self) -> bool {
-        !matches!(self, Self::Over { .. })
-    }
 }
 
 fn id() -> egui::Id {

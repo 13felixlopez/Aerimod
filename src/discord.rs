@@ -13,15 +13,11 @@ use discord_rich_presence::activity::{Activity, ActivityType, Assets, Button, St
 use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
 
-/// Application ID from the Discord Developer Portal. Its name is what Discord shows
-/// as "Listening to <name>" in the profile card.
-const CLIENT_ID: &str = "1521756469433991299";
+/// The application's name, unless the listener gives another.
+pub const APP_NAME: &str = "Aira mod";
 
-/// That application's name, unless the listener gives another.
-pub const APP_NAME: &str = "Youtube Music";
-
-/// The app's icon, from its website: the example song's artwork in Settings' preview.
-pub const ICON: &str = "https://aerimusic.app/icon-192.png";
+/// The app's embedded icon in the Settings preview.
+pub const ICON: &str = "bytes://aira-mod-icon.png";
 
 const RETRY: Duration = Duration::from_secs(15);
 
@@ -296,7 +292,13 @@ impl Card {
         let badge = match prefs.badge {
             BadgeShows::Nothing => None,
             BadgeShows::Artist => p.artist_pic.clone(),
-            BadgeShows::AppIcon => Some(Badge { name: name.clone().unwrap_or_else(|| APP_NAME.to_owned()), url: crate::appicon::get(p.app_icon).badge_url() }),
+            BadgeShows::AppIcon => {
+                let icon = crate::appicon::get(p.app_icon);
+                Some(Badge {
+                    name: name.clone().unwrap_or_else(|| APP_NAME.to_owned()),
+                    url: icon.hosted_badge_url().unwrap_or_else(|| icon.badge_url()),
+                })
+            }
         }
         .filter(|b| art.is_some() && b.url.len() <= 256);
         let mut buttons: Vec<(&'static str, String)> = Vec::new();
@@ -363,7 +365,9 @@ pub struct Discord {
 
 impl Discord {
     pub fn spawn() -> Option<Self> {
-        let id = std::env::var("YTM_DISCORD_ID").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| CLIENT_ID.to_owned());
+        let id = std::env::var("AIRA_DISCORD_APP_ID").ok()
+            .or_else(|| option_env!("AIRA_DISCORD_APP_ID").map(str::to_owned))
+            .filter(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit()))?;
         let (tx, rx) = crossbeam_channel::unbounded();
         std::thread::Builder::new().name("discord".into()).spawn(move || run(&id, rx)).ok()?;
         Some(Self { tx })
@@ -469,8 +473,10 @@ fn activity(c: &Card) -> Activity<'_> {
         if let Some(u) = &c.art_url {
             assets = assets.large_url(u.as_str());
         }
-        if let Some(b) = &c.badge {
-            assets = assets.small_image(b.url.as_str()).small_text(field(&b.name));
+        if let Some(badge) = &c.badge
+            && badge.url.starts_with("https://")
+        {
+            assets = assets.small_image(&badge.url).small_text(field(&badge.name));
         }
         a = a.assets(assets);
     }
@@ -610,8 +616,9 @@ mod tests {
     fn badge_can_be_the_picked_app_icon() {
         let prefs = Prefs { badge: BadgeShows::AppIcon, ..Prefs::default() };
         let a = serde_json::to_value(activity(&Card::new(&song(), &prefs))).unwrap();
-        assert_eq!(a["assets"]["small_image"], "https://aerimusic.app/badge/vinyl.png");
-        assert_eq!(a["assets"]["small_text"], APP_NAME);
+        let hosted = crate::appicon::get("vinyl").hosted_badge_url().filter(|url| url.len() <= 256);
+        assert_eq!(a["assets"]["small_image"].as_str(), hosted.as_deref());
+        assert_eq!(a["assets"]["small_text"].as_str(), hosted.as_ref().map(|_| APP_NAME));
         // Renamed, it's named that way.
         let c = Card::new(&song(), &Prefs { app_name: "Tunes".into(), ..prefs });
         assert_eq!(c.badge.unwrap().name, "Tunes");

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the .deb: the app in /usr/lib/ytm-rs, a `ytm-rs` command, and a menu entry with
+# Build the .deb: the app in /usr/lib/aira-mod, a `aira-mod` command, and a menu entry with
 # its icon. Beside the app goes deb.txt, which has it tell you when a new version is out
 # instead of updating itself (apt owns the files). A new .deb installs over the old one.
 #
@@ -36,34 +36,34 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 pkg=$work/pkg
 
-install -Dm755 "$bin" "$pkg/usr/lib/ytm-rs/ytm-rs"
-echo "Installed from the .deb. This file has Aeri tell you about new versions instead of updating itself." > "$pkg/usr/lib/ytm-rs/deb.txt"
+install -Dm755 "$bin" "$pkg/usr/lib/aira-mod/aira-mod"
+echo "Installed from the .deb. This file has Aira mod tell you about new versions instead of updating itself." > "$pkg/usr/lib/aira-mod/deb.txt"
 mkdir -p "$pkg/usr/bin"
-ln -s ../lib/ytm-rs/ytm-rs "$pkg/usr/bin/ytm-rs"
-install -Dm644 "$root/linux/ytm-rs.desktop" "$pkg/usr/share/applications/ytm-rs.desktop"
-install -Dm644 "$root/assets/icon/icon.png" "$pkg/usr/share/icons/hicolor/256x256/apps/ytm-rs.png"
-install -Dm644 "$root/LICENSE" "$pkg/usr/share/doc/ytm-rs/copyright"
-install -Dm644 "$root/linux/LICENSE-openssl.txt" "$pkg/usr/share/doc/ytm-rs/LICENSE-openssl.txt"
-chmod 644 "$pkg/usr/lib/ytm-rs/deb.txt"
+ln -s ../lib/aira-mod/aira-mod "$pkg/usr/bin/aira-mod"
+install -Dm644 "$root/linux/aira-mod.desktop" "$pkg/usr/share/applications/aira-mod.desktop"
+install -Dm644 "$root/assets/icon/icon.png" "$pkg/usr/share/icons/hicolor/256x256/apps/aira-mod.png"
+install -Dm644 "$root/LICENSE" "$pkg/usr/share/doc/aira-mod/copyright"
+install -Dm644 "$root/linux/LICENSE-openssl.txt" "$pkg/usr/share/doc/aira-mod/LICENSE-openssl.txt"
+chmod 644 "$pkg/usr/lib/aira-mod/deb.txt"
 
 # The libraries it links, at the versions it was built against. The window's
 # libraries are loaded at run time: GTK and WebKitGTK bring Wayland's, EGL and most
 # of X11's, but not libxkbcommon-x11, without which the app can't open on X11, so
 # it's added by hand. desktop-file-utils
-# builds the MIME cache that `aeri://` links are found through. WebKitGTK plays
+# builds the MIME cache that `aira-mod://` links are found through. WebKitGTK plays
 # sound through GStreamer's good plugins, without which sign-in freezes at Google's
 # captcha (#625); libwebkit2gtk-4.1-0 depends on them today, and so does the app.
 # Recognize song records with pulseaudio-utils' parec (no library linked: it's only
 # recommended).
 mkdir -p "$work/debian"
-printf 'Source: ytm-rs\n\nPackage: ytm-rs\nArchitecture: any\n' > "$work/debian/control"
-shlibs=$(cd "$work" && dpkg-shlibdeps -O "$pkg/usr/lib/ytm-rs/ytm-rs" 2>/dev/null | sed -n 's/^shlibs:Depends=//p')
+printf 'Source: aira-mod\n\nPackage: aira-mod\nArchitecture: any\n' > "$work/debian/control"
+shlibs=$(cd "$work" && dpkg-shlibdeps -O "$pkg/usr/lib/aira-mod/aira-mod" 2>/dev/null | sed -n 's/^shlibs:Depends=//p')
 [ -n "$shlibs" ] || { echo "dpkg-shlibdeps found no libraries"; exit 1; }
 depends="$shlibs, libxkbcommon-x11-0, gstreamer1.0-plugins-good, desktop-file-utils"
 
 mkdir -p "$pkg/DEBIAN"
 cat > "$pkg/DEBIAN/control" <<EOF
-Package: ytm-rs
+Package: aira-mod
 Version: $epoch$debver
 Architecture: $arch
 Maintainer: grapedjuice <82706397+grapedjuice@users.noreply.github.com>
@@ -73,8 +73,8 @@ Recommends: pulseaudio-utils
 Section: sound
 Priority: optional
 Homepage: https://github.com/grapedjuice/ytm-rs
-Description: Aeri, a native YouTube Music client
- A fast, native YouTube Music client. It used to be called ytm-rs.
+Description: Aira mod, a native YouTube Music client
+ A fast, native YouTube Music client. It used to be called aira-mod.
 EOF
 
 mkdir -p "$out"

@@ -2574,7 +2574,7 @@ mod tests {
     /// Every theme has a cover for its card in Settings.
     #[test]
     fn themes_have_covers() {
-        for p in all().iter().filter(|p| p.source != "Aeri") {
+        for p in all().iter().filter(|p| p.source != "Aira mod") {
             assert!(cover(&p.id).is_some(), "{} has no cover", p.id);
         }
     }
@@ -2722,7 +2722,7 @@ mod tests {
     fn the_apps_own_theme_answers_to_its_old_id() {
         let dir = theme_dir("old-id");
         assert_eq!((DEFAULT_ID, current_id("ytm-rs"), current_id("aeri"), current_id("classic")), ("aeri", "aeri", "aeri", "classic"));
-        assert!(std::ptr::eq(get("ytm-rs"), &all()[0]) && get("ytm-rs").name == "Aeri");
+        assert!(std::ptr::eq(get("ytm-rs"), &all()[0]) && get("ytm-rs").name == "Aira mod");
         assert!(is_builtin("ytm-rs") && all().iter().all(|p| p.id != "ytm-rs"));
         assert_eq!(install(&dir, &theme_json("ytm-rs", "Mine")).err(), Some(InstallError::BuiltIn));
         assert!(!dir.exists() && !remove(&dir, "ytm-rs"));
@@ -2730,7 +2730,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("ytm-rs.json"), theme_json("ytm-rs", "Mine")).unwrap();
         load_installed(&dir);
-        assert!(!is_installed("ytm-rs") && get("ytm-rs").name == "Aeri");
+        assert!(!is_installed("ytm-rs") && get("ytm-rs").name == "Aira mod");
         // One that only says it's from the app, by its old name, is like any other.
         let mut v: serde_json::Value = serde_json::from_str(&theme_json("test-old-source", "Theirs")).unwrap();
         (v["source"], v["creators"]) = ("ytm-rs".into(), serde_json::json!(["ytm-rs"]));

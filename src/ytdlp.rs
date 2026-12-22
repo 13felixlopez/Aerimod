@@ -488,7 +488,7 @@ fn version_of(bin: &Path, stop: &AtomicBool) -> Option<String> {
 /// Returns whether it's another file than was there.
 async fn fetch(http: &reqwest::Client, bin: &Path, repo: &str, asset: &str) -> anyhow::Result<bool> {
     // Errors leave the URL out: the one a download redirects to is signed.
-    let api = crate::update::github_api(http, &format!("https://api.github.com/repos/{repo}/releases/latest")).await;
+    let api = crate::github::github_api(http, &format!("https://api.github.com/repos/{repo}/releases/latest")).await;
     let api = api.map_err(|e| e.downcast::<reqwest::Error>().map_or_else(|e| e, |e| e.without_url().into()))?;
     let release: Value = api.json().await.map_err(reqwest::Error::without_url)?;
     let (url, want) = download_of(&release, asset).ok_or_else(|| anyhow::anyhow!("{repo}'s latest release has no {asset} with a SHA-256"))?;
@@ -564,7 +564,7 @@ fn tidy(bin: &Path) {
 /// Where a release has `asset`, and its SHA-256.
 fn download_of(release: &Value, asset: &str) -> Option<(String, String)> {
     let a = release["assets"].as_array()?.iter().find(|a| a["name"] == asset)?;
-    Some((a["browser_download_url"].as_str()?.to_owned(), crate::update::asset_sha256(a)?))
+    Some((a["browser_download_url"].as_str()?.to_owned(), crate::github::asset_sha256(a)?))
 }
 
 /// Cookie files a crash left behind, with the session in them: nothing's using them at launch.

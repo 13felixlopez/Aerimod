@@ -1,21 +1,15 @@
 #!/bin/sh
-# Install Aeri for this user: the app in ~/.local/lib/ytm-rs, a `ytm-rs` command in
-# ~/.local/bin, and a menu entry with its icon. Installed this way, the app updates
-# itself. Libraries it needs that are missing get installed with the system's package
-# manager (that step asks for your password).
-#
-# Run it from the extracted download, or straight from the web, which fetches the
-# latest release first:
-#   curl -fsSL https://raw.githubusercontent.com/grapedjuice/ytm-rs/main/linux/install.sh | sh
+# Install Aira mod for this user: the app in ~/.local/lib/aira-mod, a `aira-mod` command in
+# ~/.local/bin, and a menu entry with its icon. Run from the extracted Aira mod package.
+# Missing libraries are installed with the system package manager.
 # `install.sh --uninstall` removes it again.
 set -e
 
-repo=grapedjuice/ytm-rs
 data=${XDG_DATA_HOME:-$HOME/.local/share}
-lib=$HOME/.local/lib/ytm-rs
+lib=$HOME/.local/lib/aira-mod
 bin=$HOME/.local/bin
-desktop=$data/applications/ytm-rs.desktop
-icon=$data/icons/hicolor/256x256/apps/ytm-rs.png
+desktop=$data/applications/aira-mod.desktop
+icon=$data/icons/hicolor/256x256/apps/aira-mod.png
 
 refresh() {
     update-desktop-database -q "$data/applications" 2>/dev/null || true
@@ -26,51 +20,40 @@ if [ "$1" = "--uninstall" ]; then
     rm -rf "$lib"
     rm -f "$desktop" "$icon"
     # Settings › General › Open when you sign in.
-    rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/ytm-rs.desktop"
-    [ -L "$bin/ytm-rs" ] && rm -f "$bin/ytm-rs"
+    rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/aira-mod.desktop"
+    [ -L "$bin/aira-mod" ] && rm -f "$bin/aira-mod"
     refresh
-    echo "Aeri is uninstalled. Settings are still in $data/ytm-rs, and sign-ins in your keyring."
+    echo "Aira mod is uninstalled. Settings are still in $data/aira-mod, and sign-ins in your keyring."
     exit 0
 fi
 
-# The files to install: beside this script, or (run from the web) the latest release.
-here=$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)
-if [ ! -f "$here/ytm-rs" ]; then
-    arch=$(uname -m)
-    tmp=$(mktemp -d)
-    trap 'rm -rf "$tmp"' EXIT
-    release=$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest") || true
-    # Releases from before the app was renamed only have it as ytm-rs.
-    for name in aeri ytm-rs; do
-        url=$(printf '%s\n' "$release" | grep -o "https://[^\"]*/$name-[0-9][^\"/]*-linux-$arch\.tar\.gz" | head -n 1)
-        [ -z "$url" ] || break
-    done
-    [ -n "$url" ] || { echo "No Linux $arch download in the latest release."; exit 1; }
-    echo "Downloading $(basename "$url")"
-    curl -fL# "$url" | tar -xz -C "$tmp"
-    here=$(dirname "$(find "$tmp" -name ytm-rs -type f | head -n 1)")
+# The app and its resources come from the same extracted package.
+here=$(cd "$(dirname "$0")" && pwd)
+if [ ! -f "$here/aira-mod" ]; then
+    echo "Run install.sh beside the Aira mod binary in the extracted package." >&2
+    exit 1
 fi
 
 mkdir -p "$lib" "$bin" "$data/applications" "$(dirname "$icon")"
 # Put the new binary next to the old one and rename it over, so a copy that's
 # running keeps going.
-cp "$here/ytm-rs" "$lib/ytm-rs.new"
-chmod 755 "$lib/ytm-rs.new"
-mv -f "$lib/ytm-rs.new" "$lib/ytm-rs"
+cp "$here/aira-mod" "$lib/aira-mod.new"
+chmod 755 "$lib/aira-mod.new"
+mv -f "$lib/aira-mod.new" "$lib/aira-mod"
 cp "$here/install.sh" "$lib/install.sh"
 chmod 755 "$lib/install.sh"
-echo "Installed by install.sh. This file lets Aeri update itself." > "$lib/install.txt"
-ln -sf "$lib/ytm-rs" "$bin/ytm-rs"
-sed "s|^Exec=ytm-rs|Exec=$lib/ytm-rs|" "$here/ytm-rs.desktop" > "$desktop"
-cp "$here/ytm-rs.png" "$icon"
+echo "Aira mod installed by install.sh." > "$lib/install.txt"
+ln -sf "$lib/aira-mod" "$bin/aira-mod"
+sed "s|^Exec=aira-mod|Exec=$lib/aira-mod|" "$here/aira-mod.desktop" > "$desktop"
+cp "$here/aira-mod.png" "$icon"
 refresh
 
 # Libraries: WebKitGTK (sign-in, lyrics), GTK, ALSA and libxkbcommon-x11 (without it
 # the window can't open on X11). GStreamer's good plugins:
 # WebKitGTK plays sound through them, and without them sign-in freezes at Google's
-# captcha (#625). And desktop-file-utils: browsers find the app for `aeri://` links
+# captcha (#625). And desktop-file-utils: browsers find the app for `aira-mod://` links
 # in its MIME cache.
-missing=$(ldd "$lib/ytm-rs" 2>/dev/null | awk '/not found/ { print $1 }' | tr '\n' ' ')
+missing=$(ldd "$lib/aira-mod" 2>/dev/null | awk '/not found/ { print $1 }' | tr '\n' ' ')
 command -v update-desktop-database >/dev/null || missing="${missing}desktop-file-utils "
 # (Loaded at run time, so ldd doesn't list it. ldconfig is in /sbin, off a user's PATH on Debian.)
 ldconfig=$(command -v ldconfig || echo /sbin/ldconfig)
@@ -81,7 +64,7 @@ fi
 # loads, so a 32-bit copy (Steam's, Wine's) doesn't count. Without WebKitGTK there's no
 # GStreamer to look beside: WebKitGTK is missing then, and installing it below brings
 # the plugins too.
-gst=$(ldd "$lib/ytm-rs" 2>/dev/null | sed -n 's|^[[:space:]]*libgstreamer-1\.0\.so\.0 => \(/[^ ]*\).*|\1|p')
+gst=$(ldd "$lib/aira-mod" 2>/dev/null | sed -n 's|^[[:space:]]*libgstreamer-1\.0\.so\.0 => \(/[^ ]*\).*|\1|p')
 if [ -n "$gst" ] && [ ! -e "$(dirname "$gst")/gstreamer-1.0/libgstautodetect.so" ]; then
     nogst=1
     missing="${missing}GStreamer's good plugins (sign-in) "
@@ -89,7 +72,7 @@ fi
 if [ -n "$missing" ]; then
     sudo=""
     [ "$(id -u)" = 0 ] || sudo=sudo
-    echo "Aeri needs these, which aren't installed: $missing"
+    echo "Aira mod needs these, which aren't installed: $missing"
     installed=1
     if [ -e /run/ostree-booted ] && command -v rpm-ostree >/dev/null; then
         # Fedora Atomic (Silverblue, Kinoite, Bazzite...): dnf can't change the system,
@@ -123,5 +106,5 @@ if [ -n "$missing" ]; then
 fi
 
 # By the name its menu entry has: a release from before the rename has another.
-echo "Aeri is installed. Open $(sed -n 's/^Name=//p' "$desktop" | head -n 1) from your app menu, or run ytm-rs."
+echo "Aira mod is installed. Open $(sed -n 's/^Name=//p' "$desktop" | head -n 1) from your app menu, or run aira-mod."
 echo "To uninstall: $lib/install.sh --uninstall"

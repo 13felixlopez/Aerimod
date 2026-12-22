@@ -68,6 +68,7 @@ pub struct Speaker {
     /// Its Cast id: a group's or pair's is its own, not a member's.
     pub id: String,
     pub name: String,
+    pub screen: bool,
     addr: SocketAddr,
 }
 
@@ -148,7 +149,8 @@ pub fn discover() {
                     let Some(ip) = s.get_addresses_v4().into_iter().min() else { continue };
                     let Some(id) = txt("id").map(|id| id.replace('-', "").to_lowercase()) else { continue };
                     let name = txt("fn").unwrap_or("Chromecast").to_owned();
-                    let sp = Speaker { id, name, addr: SocketAddr::new(IpAddr::V4(ip), s.port) };
+                    let screen = txt("ca").and_then(|value| value.parse::<u32>().ok()).is_some_and(|bits| bits & 1 != 0);
+                    let sp = Speaker { id, name, screen, addr: SocketAddr::new(IpAddr::V4(ip), s.port) };
                     let fullname = s.fullname.clone();
                     if lock(&SPEAKERS).get(&fullname) == Some(&sp) {
                         continue;
@@ -206,6 +208,10 @@ fn plays_media(addr: SocketAddr) -> anyhow::Result<bool> {
 }
 
 /// The speakers on the network, by name.
+pub fn has_screen(members: &[String]) -> bool {
+    lock(&SPEAKERS).values().any(|speaker| speaker.screen && members.contains(&speaker.id))
+}
+
 pub fn speakers() -> Vec<Speaker> {
     let mut all: Vec<Speaker> = lock(&SPEAKERS).values().cloned().collect();
     all.sort_by_key(|s| s.name.to_lowercase());
@@ -268,7 +274,7 @@ impl Channel {
 
     /// Opens a virtual connection to `to` (the device, or an app on it).
     fn connect(&mut self, to: &str) -> anyhow::Result<()> {
-        self.send(to, NS_CONNECTION, &json!({ "type": "CONNECT", "origin": {}, "userAgent": "Aeri" }))
+        self.send(to, NS_CONNECTION, &json!({ "type": "CONNECT", "origin": {}, "userAgent": "Aira mod" }))
     }
 
     fn send(&mut self, to: &str, namespace: &str, payload: &Value) -> anyhow::Result<()> {
@@ -438,6 +444,7 @@ pub struct Session {
     server: Server,
     client: Option<TcpStream>,
     load_request: u64,
+    presentation: Option<crate::cast_screen::Sender>,
     volume: Option<f32>,
 }
 
@@ -450,7 +457,9 @@ impl Session {
         let status = ch.wait(|_, p| p["requestId"] == id)?;
         let volume = status["status"]["volume"]["level"].as_f64().map(|v| v as f32);
 
-        let id = ch.request(NS_RECEIVER, json!({ "type": "LAUNCH", "appId": MEDIA_RECEIVER }))?;
+        let app_id = if speaker.screen { crate::cast_screen::app_id() } else { None };
+        let receiver = app_id.unwrap_or(MEDIA_RECEIVER);
+        let id = ch.request(NS_RECEIVER, json!({ "type": "LAUNCH", "appId": receiver }))?;
         let launched = ch.wait(|_, p| p["requestId"] == id && (p["type"] == "RECEIVER_STATUS" || p["type"] == "LAUNCH_ERROR"))?;
         if launched["type"] == "LAUNCH_ERROR" {
             log::warn!("cast: {:?} wouldn't start its media player: {}", speaker.name, launched["reason"]);
@@ -458,7 +467,7 @@ impl Session {
         }
         let app = launched["status"]["applications"]
             .as_array()
-            .and_then(|apps| apps.iter().find(|a| a["appId"] == MEDIA_RECEIVER))
+            .and_then(|apps| apps.iter().find(|a| a["appId"] == receiver))
             .ok_or_else(|| anyhow!("the media player didn't start"))?;
         let transport = app["transportId"].as_str().ok_or_else(|| anyhow!("no transportId"))?.to_owned();
         let app_session = app["sessionId"].as_str().unwrap_or_default().to_owned();
@@ -466,7 +475,7 @@ impl Session {
 
         let local = ch.tls.get_ref().local_addr()?.ip();
         let server = Server::start(local, speaker.addr.ip())?;
-        let mut session = Self { ch, app_session, transport, server, client: None, load_request: 0, volume };
+        let mut session = Self { ch, app_session, transport, server, client: None, load_request: 0, presentation: app_id.map(|_| Default::default()), volume };
         session.client = Some(session.load(0, &AtomicBool::new(false))?);
         Ok(session)
     }
@@ -486,7 +495,7 @@ impl Session {
                 "contentId": url,
                 "contentType": "audio/wav",
                 "streamType": "LIVE",
-                "metadata": { "metadataType": 0, "title": "Aeri" },
+                "metadata": crate::cast_screen::metadata(),
             },
         });
         let transport = self.transport.clone();
@@ -552,6 +561,12 @@ impl Session {
                 sent = 0;
                 waiting_for_sound = true;
                 playback = Playback::Streaming;
+            }
+            if let Some(presentation) = &mut self.presentation
+                && let Err(e) = presentation.send(|message| self.ch.send(&self.transport, crate::cast_screen::NAMESPACE, message))
+            {
+                log::warn!("cast: sending presentation: {e:#}");
+                break true;
             }
             match self.ch.poll() {
                 Ok(Some((ns, p))) => {
@@ -700,13 +715,27 @@ impl Server {
                         }
                     }
                     let line = String::from_utf8_lossy(&head);
-                    let asked = line.split_whitespace().nth(1).unwrap_or_default();
-                    if asked != path {
+                    let mut request = line.lines().next().unwrap_or_default().split_whitespace();
+                    let method = request.next().unwrap_or_default();
+                    if request.next() != Some(path.as_str()) {
                         log::debug!("cast: {from} asked for something else");
                         let _ = s.write_all(b"HTTP/1.0 404 Not Found\r\n\r\n");
                         continue;
                     }
-                    let mut head = b"HTTP/1.0 200 OK\r\nContent-Type: audio/wav\r\n\r\n".to_vec();
+                    if method == "OPTIONS" {
+                        let _ = s.write_all(b"HTTP/1.0 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, HEAD, OPTIONS\r\nAccess-Control-Allow-Headers: Range\r\nAccess-Control-Allow-Private-Network: true\r\n\r\n");
+                        continue;
+                    }
+                    let response = b"HTTP/1.0 200 OK\r\nContent-Type: audio/wav\r\nAccess-Control-Allow-Origin: *\r\n\r\n";
+                    if method == "HEAD" {
+                        let _ = s.write_all(response);
+                        continue;
+                    }
+                    if method != "GET" {
+                        let _ = s.write_all(b"HTTP/1.0 405 Method Not Allowed\r\nAllow: GET, HEAD, OPTIONS\r\n\r\n");
+                        continue;
+                    }
+                    let mut head = response.to_vec();
                     head.extend(wav_header());
                     s.write_all(&head)?;
                     let _ = s.set_nodelay(true);

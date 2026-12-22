@@ -32,7 +32,7 @@ let
   inherit (stdenv.hostPlatform) isx86_64;
 in
 rustPlatform.buildRustPackage {
-  pname = "ytm-rs";
+  pname = "aira-mod";
   inherit version;
   src = ./..;
   cargoLock.lockFile = ../Cargo.lock;
@@ -93,16 +93,16 @@ rustPlatform.buildRustPackage {
   env.OPENSSL_NO_VENDOR = "1";
 
   postInstall = ''
-    install -Dm644 linux/ytm-rs.desktop $out/share/applications/ytm-rs.desktop
-    install -Dm644 assets/icon/icon.png $out/share/icons/hicolor/256x256/apps/ytm-rs.png
-    install -Dm644 LICENSE $out/share/licenses/ytm-rs/LICENSE
+    install -Dm644 linux/aira-mod.desktop $out/share/applications/aira-mod.desktop
+    install -Dm644 assets/icon/icon.png $out/share/icons/hicolor/256x256/apps/aira-mod.png
+    install -Dm644 LICENSE $out/share/licenses/aira-mod/LICENSE
   '';
 
   meta = {
-    description = "Aeri, a native YouTube Music client";
+    description = "Aira mod, a native YouTube Music client";
     homepage = "https://github.com/grapedjuice/ytm-rs";
     license = lib.licenses.gpl3Only;
-    mainProgram = "ytm-rs";
+    mainProgram = "aira-mod";
     platforms = lib.platforms.linux;
   };
 }

@@ -42,7 +42,7 @@ impl Place {
     }
 
     fn new_dir(&self) -> PathBuf {
-        self.music().join("Aeri")
+        self.music().join("Aira mod")
     }
 
     /// A state with these songs (id and path) recorded, the folder by its old name.
@@ -137,7 +137,7 @@ fn the_whole_folder_takes_its_new_name() {
 
     assert_eq!(carry(&state, &p.data(), &p.music()), Moved::All);
     assert!(!p.old().exists() && p.new_dir().join("empty").is_dir());
-    assert_eq!(p.files().keys().collect::<Vec<_>>(), ["Aeri/Queen/Hits/b.opus", "Aeri/Queen/Hits/cover.jpg", "Aeri/a.m4a", "Aeri/notes.txt", "ytm-rs old/d.m4a"]);
+    assert_eq!(p.files().keys().collect::<Vec<_>>(), ["Aira mod/Queen/Hits/b.opus", "Aira mod/Queen/Hits/cover.jpg", "Aira mod/a.m4a", "Aira mod/notes.txt", "ytm-rs old/d.m4a"]);
     // Recorded where they are, in memory and on disk, and the others left alone.
     let hits = p.new_dir().join("Queen").join("Hits").join("b.opus");
     for index in [p.saved(), state.read().unwrap().index.clone()] {
@@ -145,7 +145,7 @@ fn the_whole_folder_takes_its_new_name() {
         assert_eq!((&index["c"].path, &index["d"].path), (&elsewhere, &beside));
     }
     // New songs go there, and it isn't offered again.
-    assert_eq!((state.read().unwrap().default_name, &state.read().unwrap().folder), ("Aeri", &p.new_dir()));
+    assert_eq!((state.read().unwrap().default_name, &state.read().unwrap().folder), ("Aira mod", &p.new_dir()));
     assert_eq!(offer(&state, &p.music()), None);
 }
 
@@ -173,11 +173,11 @@ fn a_folder_thats_there_already_takes_the_files_in_and_keeps_its_own() {
     let after = p.files();
     assert_eq!(contents(&before), contents(&after));
     assert!(!p.old().exists());
-    for (name, text) in before.iter().filter(|(name, _)| name.starts_with("Aeri/")) {
+    for (name, text) in before.iter().filter(|(name, _)| name.starts_with("Aira mod/")) {
         assert_eq!(&after[name], text, "{name} is as it was");
     }
-    assert_eq!((after["Aeri/Same (3).m4a"].as_str(), after["Aeri/Album/1 (2).m4a"].as_str()), ("old same", "old 1"));
-    assert_eq!((after["Aeri/Odd (2)/4.m4a"].as_str(), after["Aeri/noext (2)"].as_str()), ("old 4", "old noext"));
+    assert_eq!((after["Aira mod/Same (3).m4a"].as_str(), after["Aira mod/Album/1 (2).m4a"].as_str()), ("old same", "old 1"));
+    assert_eq!((after["Aira mod/Odd (2)/4.m4a"].as_str(), after["Aira mod/noext (2)"].as_str()), ("old 4", "old noext"));
     for (id, text) in [("same", "old same"), ("album", "old 1"), ("more", "old 2"), ("only", "old 3"), ("odd", "old 4"), ("new", "new same")] {
         assert_eq!(text_of(&state, id), text);
         assert_eq!(text_of(&p.restart(), id), text, "{id} on the next start");

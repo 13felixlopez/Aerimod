@@ -14,6 +14,7 @@ mod renderer;
 mod rtss;
 mod airplay;
 mod chromecast;
+mod cast_screen;
 mod art;
 mod audio;
 mod awake;
@@ -77,7 +78,9 @@ mod tray;
 mod trim;
 mod turnstile;
 mod ui;
-mod update;
+mod github;
+mod updates;
+mod install;
 mod video;
 mod webmusic;
 mod ytdlp;
@@ -113,12 +116,7 @@ fn main() -> eframe::Result {
     }
     // Sing's worker (a copy of the app, started by Sing): it never returns.
     sing::worker::run_if_asked();
-    // The updater's helper, run from its copy in the updates folder.
-    if update::apply_main() {
-        return Ok(());
-    }
-    // A relaunch: let the copy that started this one finish exiting.
-    update::wait_for_predecessor();
+    install::wait_for_predecessor();
     // Child-process modes for the webview windows (see login.rs / turnstile.rs).
     let mut args = std::env::args_os().skip(1);
     if let (Some(flag), Some(dir)) = (args.next(), args.next()) {
@@ -155,7 +153,6 @@ fn main() -> eframe::Result {
     init_logging();
     settle_window_system();
     trim_heap_periodically();
-    update::clean_portable();
     stream::init_dev_hooks();
     proxy::init(&data_dir());
     // The user's own audio sources, read from the credential store: off this thread, so
@@ -172,8 +169,8 @@ fn main() -> eframe::Result {
     let background = std::env::var_os("YTM_BACKGROUND").is_some();
     ui::init_titlebar(&data_dir());
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("Aeri")
-        .with_app_id("ytm-rs")
+        .with_title("Aira mod")
+        .with_app_id("aira-mod")
         .with_inner_size(DEFAULT_SIZE)
         .with_min_inner_size(MIN_SIZE)
         // Windows, and Linux where the desktop draws none: the app draws its own title
@@ -226,7 +223,7 @@ fn main() -> eframe::Result {
     // `swap_buffers` an hour in) isn't one at start-up and shouldn't switch renderers.
     let started = std::cell::Cell::new(false);
     let run = eframe::run_native(
-        "ytm-rs",
+        "aira-mod",
         options,
         Box::new(|cc| {
             started.set(true);
@@ -261,9 +258,10 @@ fn main() -> eframe::Result {
             theme::follow_system_scheme(wake);
             // Whether song notifications can show here (Windows: a Start menu entry).
             notify::look_up();
-            // Keep `aeri:` and `ytm-rs:` links pointing at this copy; dev builds leave it alone
+
+            // Register the fork protocol for installed builds.
             // (even with YTM_UPDATE_FORCE).
-            if update::installed() && !cfg!(debug_assertions) {
+            if install::installed() && !cfg!(debug_assertions) {
                 deeplink::register_protocol();
             }
 
@@ -365,7 +363,7 @@ fn main() -> eframe::Result {
     let relaunch_on = |on| {
         let args = renderer::retry_args(std::env::args_os().skip(1), on);
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        std::env::current_exe().is_ok_and(|exe| update::start_after_exit_with_args(&exe, &args))
+        std::env::current_exe().is_ok_and(|exe| install::start_after_exit_with_args(&exe, &args))
     };
     if let Err(error) = &run {
         match renderer {
@@ -452,7 +450,7 @@ fn log_file_path() -> Option<std::path::PathBuf> {
     if cfg!(debug_assertions) {
         return None;
     }
-    Some(data_dir().join("aeri.log"))
+    Some(data_dir().join("aira-mod.log"))
 }
 
 #[cfg(windows)]
@@ -469,14 +467,12 @@ fn hwnd(_: &eframe::CreationContext) -> Option<*mut std::ffi::c_void> {
     None
 }
 
-/// Makes the last run's `aeri.log` in `dir` its `aeri.prev.log`. Versions before the rename
-/// to Aeri called them `ytm-rs.log` and `ytm-rs.prev.log`: after an update the last run's is
-/// kept under the new name, and what's left of the old ones goes, so a stale one isn't sent
-/// with a bug report.
+/// Keeps the previous run's log for diagnostics, including logs copied from ytm-rs.
 fn keep_last_log(dir: &std::path::Path) {
-    let (log, old) = (dir.join("aeri.log"), dir.join("ytm-rs.log"));
+    let log = dir.join("aira-mod.log");
+    let old = dir.join("ytm-rs.log");
     let last = if log.exists() { &log } else { &old };
-    let _ = std::fs::rename(last, dir.join("aeri.prev.log"));
+    let _ = std::fs::rename(last, dir.join("aira-mod.prev.log"));
     let _ = std::fs::remove_file(&old);
     let _ = std::fs::remove_file(dir.join("ytm-rs.prev.log"));
 }
@@ -485,8 +481,8 @@ fn keep_last_log(dir: &std::path::Path) {
 /// next to the settings (overwritten each launch).
 fn init_logging() {
     let mut builder = env_logger::Builder::from_env(
-        // A test build can be made more talkative: YTM_DEFAULT_LOG=warn,ytm_rs=debug cargo build.
-        env_logger::Env::default().default_filter_or(option_env!("YTM_DEFAULT_LOG").unwrap_or("warn,ytm_rs=info")),
+        // A test build can be made more talkative: YTM_DEFAULT_LOG=warn,aira_mod=debug cargo build.
+        env_logger::Env::default().default_filter_or(option_env!("YTM_DEFAULT_LOG").unwrap_or("warn,aira_mod=info")),
     );
     if let Some(path) = log_file_path() {
         if let Some(dir) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
@@ -662,10 +658,10 @@ pub fn data_dir() -> std::path::PathBuf {
     if let Some(d) = std::env::var_os("YTM_DATA_DIR") {
         return d.into();
     }
-    if let Some(dir) = update::portable_dir() {
+    if let Some(dir) = install::portable_dir() {
         return dir.join("data");
     }
-    directories::ProjectDirs::from("", "", "ytm-rs").expect("no home directory").data_dir().to_path_buf()
+    directories::ProjectDirs::from("", "", "aira-mod").expect("no home directory").data_dir().to_path_buf()
 }
 
 #[cfg(test)]
@@ -702,9 +698,9 @@ mod tests {
     #[test]
     fn startup_error_description_includes_log_path_only_when_present() {
         assert_eq!(startup_error_description("OpenGL 2.0 required", None), "OpenGL 2.0 required");
-        let with_log = startup_error_description("OpenGL 2.0 required", Some(Path::new("/tmp/aeri.log")));
+        let with_log = startup_error_description("OpenGL 2.0 required", Some(Path::new("/tmp/aira-mod.log")));
         assert!(with_log.contains("OpenGL 2.0 required"));
-        assert!(with_log.contains("/tmp/aeri.log"));
+        assert!(with_log.contains("/tmp/aira-mod.log"));
     }
 
     /// The files in a folder that had `before` in it, once a launch has set the last log aside.
@@ -738,25 +734,25 @@ mod tests {
     #[test]
     fn the_last_log_before_the_rename_is_kept_under_the_new_name() {
         let after = after_keep_last_log("old", &[("ytm-rs.log", "last"), ("ytm-rs.prev.log", "before")]);
-        assert_eq!(after, files(&[("aeri.prev.log", "last")]));
+        assert_eq!(after, files(&[("aira-mod.prev.log", "last")]));
     }
 
     #[test]
     fn old_log_names_go_when_there_is_a_new_one() {
-        let before = [("aeri.log", "last"), ("aeri.prev.log", "before"), ("ytm-rs.log", "old"), ("ytm-rs.prev.log", "older")];
-        assert_eq!(after_keep_last_log("both", &before), files(&[("aeri.prev.log", "last")]));
+        let before = [("aira-mod.log", "last"), ("aira-mod.prev.log", "before"), ("ytm-rs.log", "old"), ("ytm-rs.prev.log", "older")];
+        assert_eq!(after_keep_last_log("both", &before), files(&[("aira-mod.prev.log", "last")]));
     }
 
     #[test]
     fn each_launch_keeps_the_last_log() {
-        let after = after_keep_last_log("later", &[("aeri.log", "last"), ("aeri.prev.log", "before")]);
-        assert_eq!(after, files(&[("aeri.prev.log", "last")]));
+        let after = after_keep_last_log("later", &[("aira-mod.log", "last"), ("aira-mod.prev.log", "before")]);
+        assert_eq!(after, files(&[("aira-mod.prev.log", "last")]));
     }
 
     #[test]
     fn keeping_the_last_log_leaves_other_files_alone() {
         let others = [("app.ron", "settings"), ("worker.log", "sing"), ("ytm-rs.log.txt", "a copy")];
         let after = after_keep_last_log("others", &[others[0], others[1], ("ytm-rs.log", "last"), others[2]]);
-        assert_eq!(after, files(&[("aeri.prev.log", "last"), others[0], others[1], others[2]]));
+        assert_eq!(after, files(&[("aira-mod.prev.log", "last"), others[0], others[1], others[2]]));
     }
 }

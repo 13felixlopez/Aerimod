@@ -149,7 +149,7 @@ impl Media {
     }
 
     fn attach(&self) -> Option<MediaControls> {
-        let config = PlatformConfig { display_name: "Aeri", dbus_name: "ytm_rs", desktop_entry: Some("ytm-rs"), hwnd: self.hwnd };
+        let config = PlatformConfig { display_name: "Aira mod", dbus_name: "aira_mod", desktop_entry: Some("aira-mod"), hwnd: self.hwnd };
         let mut controls = MediaControls::new(config).map_err(|e| log::warn!("media controls unavailable: {e:?}")).ok()?;
         let (tx, wake, direct) = (self.tx.clone(), self.wake.clone(), self.direct.clone());
         controls

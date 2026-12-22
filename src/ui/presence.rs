@@ -370,7 +370,13 @@ fn profile_card(ui: &mut Ui, c: &Card, width: f32) {
     if let Some(art) = &c.art {
         let r = Rect::from_min_size(pos2(x, y), Vec2::splat(ART));
         ui.painter().rect_filled(r, 8.0, theme::glass(0.08));
-        widgets::paint_remote(ui, art, r, 8.0, full_uv(), Color32::WHITE);
+        if art == discord::ICON {
+            egui::Image::from_bytes(discord::ICON, include_bytes!("../../assets/icon/icon.png").as_slice())
+                .corner_radius(8.0)
+                .paint_at(ui, r);
+        } else {
+            widgets::paint_remote(ui, art, r, 8.0, full_uv(), Color32::WHITE);
+        }
         if let Some(pic) = &c.badge {
             let b = Rect::from_center_size(r.right_bottom() - vec2(3.0, 3.0), Vec2::splat(22.0));
             ui.painter().circle_filled(b.center(), 13.5, Color32::from_black_alpha(200));

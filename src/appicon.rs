@@ -43,8 +43,7 @@ pub static ALL: &[Variant] = &[
     variant!("fluent", || "Fluent"),
 ];
 
-/// Where the website serves the icons' badges (`site/badge`).
-const BADGE_BASE: &str = "https://aerimusic.app/badge/";
+const BADGE_BASE: &str = "bytes://aira-mod-badge/";
 
 pub fn get(id: &str) -> &'static Variant {
     ALL.iter().find(|v| v.id == id).unwrap_or(&ALL[0])
@@ -61,7 +60,17 @@ impl Variant {
 
     /// The icon whose badge is at `url`.
     pub fn by_badge_url(url: &str) -> Option<&'static Self> {
-        ALL.iter().find(|v| url.strip_prefix(BADGE_BASE).and_then(|f| f.strip_suffix(".png")) == Some(v.id))
+        if let Some(id) = url.strip_prefix(BADGE_BASE).and_then(|file| file.strip_suffix(".png")) {
+            return ALL.iter().find(|variant| variant.id == id);
+        }
+        ALL.iter().find(|variant| variant.hosted_badge_url().as_deref() == Some(url))
+    }
+
+    pub fn hosted_badge_url(&self) -> Option<String> {
+        let base = std::env::var("AIRA_ASSET_BASE").ok()
+            .or_else(|| option_env!("AIRA_ASSET_BASE").map(str::to_owned))?;
+        let base = base.trim_end_matches('/');
+        base.starts_with("https://").then(|| format!("{base}/badge/{}.png", self.id))
     }
 
     /// The smallest entry at least `size` px wide (else the largest), as it is in the ICO:
@@ -470,11 +479,11 @@ mod shortcuts {
     }
 
     /// The Start menu folder and shortcut from before the app was renamed.
-    const OLD_NAME: &str = "ytm-rs";
-    const OLD_LNK: &str = "ytm-rs.lnk";
+    const OLD_NAME: &str = "aira-mod";
+    const OLD_LNK: &str = "aira-mod.lnk";
 
     /// The comment on the Start menu copies [`per_user_copies`] makes, so it knows its own.
-    const COPY_MARK: &str = "ytm-rs (a copy for this user's app icon)";
+    const COPY_MARK: &str = "aira-mod (a copy for this user's app icon)";
 
     /// Whether `own` is a copy [`per_user_copies`] made of a shortcut with `args`. Older
     /// versions left no mark: theirs have no comment and one of the app's icons, from an
@@ -656,8 +665,8 @@ mod shortcuts {
             let (user, common) = (dir.join("user"), dir.join("common"));
             let (exe, icon) = (std::env::current_exe().unwrap(), dir.join("wave.ico"));
             std::fs::write(&icon, b"icon").unwrap();
-            let shared = common.join("ytm-rs").join("ytm-rs.lnk");
-            let own = user.join("ytm-rs").join("ytm-rs.lnk");
+            let shared = common.join("aira-mod").join("aira-mod.lnk");
+            let own = user.join("aira-mod").join("aira-mod.lnk");
             make_link(&shared, &exe);
 
             let mut changed = Vec::new();
@@ -684,8 +693,8 @@ mod shortcuts {
             let (user, common) = (dir.join("user"), dir.join("common"));
             let (exe, wave) = (std::env::current_exe().unwrap(), dir.join("wave.ico"));
             std::fs::write(&wave, b"icon").unwrap();
-            let shared = common.join("ytm-rs").join("ytm-rs.lnk");
-            let own = user.join("ytm-rs").join("ytm-rs.lnk");
+            let shared = common.join("aira-mod").join("aira-mod.lnk");
+            let own = user.join("aira-mod").join("aira-mod.lnk");
             // Installed for all users by someone who picked another icon.
             make_link_showing(&shared, &exe, Some(&wave));
 
@@ -720,8 +729,8 @@ mod shortcuts {
             let (user, common) = (dir.join("user"), dir.join("common"));
             let (exe, wave) = (std::env::current_exe().unwrap(), dir.join("wave.ico"));
             std::fs::write(&wave, b"icon").unwrap();
-            let shared = common.join("ytm-rs").join("ytm-rs.lnk");
-            let own = user.join("ytm-rs").join("ytm-rs.lnk");
+            let shared = common.join("aira-mod").join("aira-mod.lnk");
+            let own = user.join("aira-mod").join("aira-mod.lnk");
             let made = [(Some("--flag"), None), (None, Some("My player")), (None, None), (Some("--flag"), Some(COPY_MARK))];
             for (args, description) in made {
                 make_link_with(&own, &exe, Some(&wave), args, description);
@@ -755,9 +764,9 @@ mod shortcuts {
             let (user, common) = (dir.join("user"), dir.join("common"));
             let (exe, wave) = (std::env::current_exe().unwrap(), dir.join("wave.ico"));
             std::fs::write(&wave, b"icon").unwrap();
-            let shared = common.join("Aeri").join("Aeri.lnk");
-            let own = user.join("Aeri").join("Aeri.lnk");
-            let old = user.join("ytm-rs").join("ytm-rs.lnk");
+            let shared = common.join("Aira mod").join("Aira mod.lnk");
+            let own = user.join("Aira mod").join("Aira mod.lnk");
+            let old = user.join("aira-mod").join("aira-mod.lnk");
             let run = || {
                 let mut changed = Vec::new();
                 per_user_copies(&user, &common, &exe, &wave, &mut changed);
@@ -783,7 +792,7 @@ mod shortcuts {
             assert!(run().is_empty());
 
             // Back on an older version and forward again: the old name in the new folder.
-            let beside = own.with_file_name("ytm-rs.lnk");
+            let beside = own.with_file_name("aira-mod.lnk");
             make_link_with(&beside, &exe, Some(&wave), None, Some(COPY_MARK));
             assert_eq!(run(), std::slice::from_ref(&beside));
             assert!(!beside.exists() && shows_icon(&own, &exe, &wave));
@@ -802,8 +811,8 @@ mod shortcuts {
             let other = dir.join("other.ico");
             std::fs::write(&icon, b"icon").unwrap();
             std::fs::write(&other, b"not this exe").unwrap();
-            let own = user.join("ytm-rs").join("ytm-rs.lnk");
-            make_link(&common.join("ytm-rs").join("ytm-rs.lnk"), &exe);
+            let own = user.join("aira-mod").join("aira-mod.lnk");
+            make_link(&common.join("aira-mod").join("aira-mod.lnk"), &exe);
             make_link(&own, &other);
 
             let mut changed = Vec::new();
@@ -839,7 +848,7 @@ mod shortcuts {
     pub fn sync(v: &Variant, data_dir: &Path) -> anyhow::Result<usize> {
         let exe = std::env::current_exe()?;
         // Not from a bundle: a development build.
-        let Some(bundle) = crate::update::bundle_of(&exe) else { return Ok(0) };
+        let Some(bundle) = crate::install::bundle_of(&exe) else { return Ok(0) };
         let has_custom = bundle.join(CUSTOM_ICON).exists();
         let mark = data_dir.join(MARK);
         if v.id == super::CLASSIC {
@@ -869,7 +878,7 @@ mod shortcuts {
 
 /// Linux: GNOME and KDE show the icon of the app's .desktop file, not the window's
 /// (a Wayland window has none), so the chosen icon goes there (#146): into the user's
-/// own ytm-rs.desktop, install.sh's, or else a copy of the system's (the .deb's, the
+/// own aira-mod.desktop, install.sh's, or else a copy of the system's (the .deb's, the
 /// .rpm's, the Arch package's) that goes again for Classic. Only an entry that launches
 /// this exe. An update replaces only the binary, so what else install.sh's entry says is
 /// brought up to date here too (`up_to_date`).
@@ -879,15 +888,15 @@ mod desktop {
 
     use super::Variant;
 
-    const FILE: &str = "ytm-rs.desktop";
-    /// The icon the entry comes with: the theme's ytm-rs, the classic one.
-    const CLASSIC_ICON: &str = "ytm-rs";
+    const FILE: &str = "aira-mod.desktop";
+    /// The icon the entry comes with: the theme's aira-mod, the classic one.
+    const CLASSIC_ICON: &str = "aira-mod";
     /// What install.sh's entry says the app's window is, which tells it from one the user made.
-    const WM_CLASS: &str = "ytm-rs";
+    const WM_CLASS: &str = "aira-mod";
     /// What the entry called the app before it was renamed.
     const OLD_NAME: &str = "YT Music";
     /// Marks a copy of the system's entry as ours, so Classic removes it again.
-    const COPY: &str = "X-ytm-rs-Icon-Copy=true";
+    const COPY: &str = "X-aira-mod-Icon-Copy=true";
 
     /// How many entries were changed (0 or 1).
     pub fn sync(v: &Variant, data_dir: &Path, launch: bool) -> anyhow::Result<usize> {
@@ -897,7 +906,7 @@ mod desktop {
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
         let Some(data_home) = data_home else { return Ok(0) };
         let apps = data_home.join("applications");
-        if crate::update::appimage() {
+        if crate::install::appimage() {
             let Some(image) = std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| p.is_absolute()) else { return Ok(0) };
             // Leave the integrated icon alone at startup if there is no custom choice.
             if launch && v.id == super::CLASSIC {
@@ -1055,7 +1064,7 @@ mod desktop {
                 in_main = t == "[Desktop Entry]";
                 out.push(line.to_owned());
             } else if in_main && old_name && key_is(line, "Name") {
-                out.push("Name=Aeri".to_owned());
+                out.push("Name=Aira mod".to_owned());
             } else if in_main && key_is(line, "MimeType") {
                 out.push(types_line.clone());
             } else if in_main && types.is_none() && key_is(line, "Exec") {
@@ -1182,9 +1191,9 @@ mod desktop {
     mod tests {
         use super::*;
 
-        const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=Aeri\nExec=EXE\nIcon=ytm-rs\nStartupWMClass=ytm-rs\nMimeType=x-scheme-handler/ytm-rs;x-scheme-handler/aeri;\n\n[Desktop Action x]\nIcon=other\n";
+        const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=Aira mod\nExec=EXE\nIcon=aira-mod\nStartupWMClass=aira-mod\nMimeType=x-scheme-handler/aira-mod;\n\n[Desktop Action x]\nIcon=other\n";
         /// The one install.sh wrote before the app was renamed.
-        const OLD_ENTRY: &str = "[Desktop Entry]\nType=Application\nName=YT Music\nExec=EXE\nIcon=ytm-rs\nStartupWMClass=ytm-rs\nMimeType=x-scheme-handler/ytm-rs;\n\n[Desktop Action x]\nIcon=other\n";
+        const OLD_ENTRY: &str = "[Desktop Entry]\nType=Application\nName=YT Music\nExec=EXE\nIcon=aira-mod\nStartupWMClass=aira-mod\nMimeType=\n\n[Desktop Action x]\nIcon=other\n";
 
         fn scratch(name: &str) -> PathBuf {
             let dir = std::env::temp_dir().join(format!("ytm-desktop-{name}-{}", std::process::id()));
@@ -1207,7 +1216,7 @@ mod desktop {
             assert_eq!(icon_line(&f), "Icon=/d/icons/wave.png");
             assert!(is_copy(&f) && f.ends_with("[Desktop Action x]\nIcon=other\n"));
             // Back again: as it was.
-            assert_eq!(with_icon(&f, "ytm-rs", false), ENTRY);
+            assert_eq!(with_icon(&f, "aira-mod", false), ENTRY);
             assert_eq!(icon_line(&with_icon("[Desktop Entry]\nName=x\n", "a.png", false)), "Icon=a.png");
         }
 
@@ -1250,7 +1259,7 @@ mod desktop {
             let linked = apps.join("linked.desktop");
             let link_target = dir.join("linked.desktop");
             let exec = format!("env DESKTOPINTEGRATION=1 '{}' %u", image.display());
-            let original = ENTRY.replace("EXE", &exec).replace("Icon=ytm-rs", "Icon=/d/extracted.png");
+            let original = ENTRY.replace("EXE", &exec).replace("Icon=aira-mod", "Icon=/d/extracted.png");
             std::fs::write(&launcher, &original).unwrap();
             std::fs::write(&unrelated, entry(&other)).unwrap();
             std::fs::write(&link_target, &original).unwrap();
@@ -1277,8 +1286,8 @@ mod desktop {
             assert_eq!(up_to_date(OLD_ENTRY), ENTRY);
             assert_eq!(up_to_date(ENTRY), ENTRY);
             // The first ones took no links at all.
-            let first = "[Desktop Entry]\nName=YT Music\nComment=c\nExec=/h/ytm-rs\nIcon=ytm-rs\nStartupWMClass=ytm-rs\n";
-            let now = "[Desktop Entry]\nName=Aeri\nComment=c\nExec=/h/ytm-rs %u\nMimeType=x-scheme-handler/aeri;x-scheme-handler/ytm-rs;\nIcon=ytm-rs\nStartupWMClass=ytm-rs\n";
+            let first = "[Desktop Entry]\nName=YT Music\nComment=c\nExec=/h/aira-mod\nIcon=aira-mod\nStartupWMClass=aira-mod\n";
+            let now = "[Desktop Entry]\nName=Aira mod\nComment=c\nExec=/h/aira-mod %u\nMimeType=x-scheme-handler/aira-mod;\nIcon=aira-mod\nStartupWMClass=aira-mod\n";
             assert_eq!(up_to_date(first), now);
             assert_eq!(up_to_date(now), now);
         }
@@ -1286,8 +1295,8 @@ mod desktop {
         /// An entry installed before the rename comes out as the one shipped now.
         #[test]
         fn an_old_entry_becomes_the_one_shipped_now() {
-            let shipped = include_str!("../linux/ytm-rs.desktop").replace("\r\n", "\n");
-            let old = shipped.replace("Name=Aeri\n", "Name=YT Music\n").replace("x-scheme-handler/aeri;", "");
+            let shipped = include_str!("../linux/aira-mod.desktop").replace("\r\n", "\n");
+            let old = shipped.replace("Name=Aira mod\n", "Name=YT Music\n").replace("x-scheme-handler/aira-mod;", "");
             assert_ne!(old, shipped);
             assert_eq!(up_to_date(&old), shipped);
             assert_eq!(up_to_date(&shipped), shipped);
@@ -1296,13 +1305,13 @@ mod desktop {
         #[test]
         fn what_the_user_changed_in_the_entry_stays() {
             // Their name, icon, other types and lines, and the names of its actions.
-            let theirs = "# mine\n[Desktop Entry]\nName=Tunes\nName[de]=YT Music\nIcon=/d/icons/wave.png\nExec=env A=1 /h/ytm-rs %U\nStartupWMClass=ytm-rs\nMimeType=audio/ogg;x-scheme-handler/ytm-rs\nX-Own=1\n\n[Desktop Action x]\nName=YT Music\n";
-            assert_eq!(up_to_date(theirs), theirs.replace("handler/ytm-rs\n", "handler/ytm-rs;x-scheme-handler/aeri;\n"));
+            let theirs = "# mine\n[Desktop Entry]\nName=Tunes\nName[de]=YT Music\nIcon=/d/icons/wave.png\nExec=env A=1 /h/aira-mod %U\nStartupWMClass=aira-mod\nMimeType=audio/ogg;x-scheme-handler/aira-mod\nX-Own=1\n\n[Desktop Action x]\nName=YT Music\n";
+            assert_eq!(up_to_date(theirs), theirs);
             // Nothing to change: not a byte of it, its last line's end too.
             let fine = ENTRY.trim_end();
             assert_eq!(up_to_date(fine), fine);
             // An entry that isn't from install.sh.
-            let other = OLD_ENTRY.replace("StartupWMClass=ytm-rs\n", "");
+            let other = OLD_ENTRY.replace("StartupWMClass=aira-mod\n", "");
             assert_eq!(up_to_date(&other), other);
         }
 
@@ -1321,7 +1330,7 @@ mod desktop {
             assert_eq!(std::fs::read_to_string(&file).unwrap(), with_icon(&entry(&exe), "/mine.png", false));
             assert!(!refresh_at(&user, &exe).unwrap());
             // Neither another copy of the app's, nor a copy of the system's.
-            let other = dir.join("ytm-rs");
+            let other = dir.join("aira-mod");
             std::fs::write(&other, b"not this exe").unwrap();
             for left in [old(&other), with_icon(&old(&exe), "/x.png", true)] {
                 std::fs::write(&file, &left).unwrap();
@@ -1375,7 +1384,7 @@ mod desktop {
         fn another_copy_of_the_apps_entry_is_left_alone() {
             let dir = scratch("other");
             let (user, system, exe) = (dir.join("user"), dir.join("system"), std::env::current_exe().unwrap());
-            let other = dir.join("ytm-rs");
+            let other = dir.join("aira-mod");
             std::fs::write(&other, b"not this exe").unwrap();
             for d in [&user, &system] {
                 std::fs::create_dir_all(d).unwrap();
@@ -1414,7 +1423,7 @@ mod tests {
     fn the_installer_knows_every_icon() {
         let ids: Vec<_> = ALL.iter().filter(|v| v.id != CLASSIC).map(|v| v.id).collect();
         let list = format!("IconVariants = ',{},';", ids.join(","));
-        assert!(include_str!("../installer/ytm-rs.iss").contains(&list), "installer/ytm-rs.iss should have {list}");
+        assert!(include_str!("../installer/aira-mod.iss").contains(&list), "installer/aira-mod.iss should have {list}");
     }
 
     #[test]
@@ -1422,7 +1431,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ytm-appicon-file-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let (app, data) = (dir.join("app"), dir.join("data"));
-        let (exe, v) = (app.join("ytm-rs.exe"), get("wave"));
+        let (exe, v) = (app.join("aira-mod.exe"), get("wave"));
         // A portable copy: one in the data folder.
         assert_eq!(icon_file(v, &exe, &data).unwrap(), data.join("icons").join("wave.ico"));
         // The installer's, once it's there.

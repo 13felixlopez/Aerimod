@@ -1,5 +1,5 @@
 {
-  description = "Aeri, a native YouTube Music client";
+  description = "Aira mod, a native YouTube Music client";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -16,13 +16,13 @@
     in
     {
       packages = forAllSystems (system: {
-        ytm-rs = (pkgs system).callPackage ./linux/package.nix { };
-        default = self.packages.${system}.ytm-rs;
+        aira-mod = (pkgs system).callPackage ./linux/package.nix { };
+        default = self.packages.${system}.aira-mod;
       });
       apps = forAllSystems (system: {
         default = {
           type = "app";
-          program = "${self.packages.${system}.default}/bin/ytm-rs";
+          program = "${self.packages.${system}.default}/bin/aira-mod";
         };
       });
       devShells = forAllSystems (system: {

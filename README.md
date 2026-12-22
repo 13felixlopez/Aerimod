@@ -6,7 +6,7 @@
 
 ## Descargar e instalar
 
-Descarga `aira-mod-setup-0.5.1.exe` de [Releases](https://github.com/13felixlopez/Aerimod/releases/latest) y ejecútalo en Windows 10 u 11 de 64 bits (x64). El asistente instala Aira mod para tu usuario, añade un acceso al menú Inicio y registra la desinstalación en Configuración de Windows. Puedes elegir el idioma y crear un acceso directo en el escritorio.
+Descarga `aira-mod-setup-0.5.2.exe` de [Releases](https://github.com/13felixlopez/Aerimod/releases/latest) y ejecútalo en Windows 10 u 11 de 64 bits (x64). El asistente instala Aira mod para tu usuario, añade un acceso al menú Inicio y registra la desinstalación en Configuración de Windows. Puedes elegir el idioma y crear un acceso directo en el escritorio.
 
 El archivo `aira-mod.exe` que sale directamente de Cargo es el ejecutable suelto. Si quieres el asistente de instalación, descarga el archivo que lleva `-setup-` en el nombre. Para una instalación realmente portátil, coloca el archivo `portable.txt` de `installer/` junto al ejecutable. Así los ajustes se guardan en una carpeta `data` al lado del programa.
 
@@ -52,4 +52,4 @@ Para publicar una versión nueva, aumenta el mismo número en `Cargo.toml`, `Car
 
 Gracias a [grapedjuice](https://github.com/grapedjuice) y a todas las personas que contribuyen al [repositorio original ytm-rs](https://github.com/grapedjuice/ytm-rs). Aira mod deriva de ese trabajo y conserva su historial, sus avisos de autoría y la licencia [GNU GPL-3.0](LICENSE).
 
-Aira mod cambió el nombre y los iconos, añadió los modos de pantalla Chromecast y adaptó el instalador y el canal de actualizaciones para este repositorio. La versión 0.5.1, preparada el 22 de diciembre de 2026, incorpora el instalador x64 en español y el canal estable de Aerimod. El código fuente correspondiente a cada instalador publicado está en la etiqueta del mismo número, accesible en [Releases](https://github.com/13felixlopez/Aerimod/releases). Las dependencias conservan sus propias licencias.
+Aira mod cambió el nombre y los iconos, añadió los modos de pantalla Chromecast y adaptó el instalador y el canal de actualizaciones para este repositorio. La versión 0.5.1 incorporó el instalador x64 en español y el canal estable de Aerimod. La 0.5.2, preparada el 22 de diciembre de 2026, actualiza el motor JavaScript integrado para corregir el aviso de RustSec. El código fuente correspondiente a cada instalador publicado está en la etiqueta del mismo número, accesible en [Releases](https://github.com/13felixlopez/Aerimod/releases). Las dependencias conservan sus propias licencias.

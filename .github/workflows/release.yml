@@ -13,7 +13,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  advisories:
+    uses: ./.github/workflows/advisories.yml
+
   publish-windows:
+    needs: advisories
     if: github.ref_type == 'tag' && github.repository == '13felixlopez/Aerimod'
     runs-on: windows-latest
     permissions:

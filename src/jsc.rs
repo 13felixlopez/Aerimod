@@ -211,7 +211,8 @@ fn load(path: &Path) -> anyhow::Result<(Runtime, Context)> {
     rt.set_max_stack_size(64 << 20);
     watchdog(&rt);
     let ctx = Context::full(&rt)?;
-    let cached = path.with_extension("qbc");
+    // Recompile bytecode written by the older embedded QuickJS engine.
+    let cached = path.with_extension("qbc15");
     let fresh = match std::fs::read(&cached) {
         Ok(bc) => ctx.with(|ctx| run_bytecode(&ctx, &bc)).inspect_err(|e| log::info!("jsc: cached bytecode unusable ({e:#}); recompiling")).is_err(),
         Err(_) => true,

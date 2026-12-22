@@ -27,7 +27,6 @@ window-tray-hide = إخفاء Aira mod
 window-tray-show = إظهار Aira mod
 window-quit = إنهاء
 # Last in the card shown after updating, for the changes it leaves out.
-}
 window-keyboard-volume-up = رفع مستوى الصوت
 window-keyboard-volume-down = خفض مستوى الصوت
 widget-pin-playlist = تثبيت قائمة التشغيل

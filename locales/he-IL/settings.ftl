@@ -571,7 +571,6 @@ settings-esc = Esc
 ## Updates
 
 settings-updates = עדכונים
-}
 settings-status = סטטוס
 settings-download = הורדה
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
@@ -591,4 +590,3 @@ settings-about-background-credit = פורט של Kawarp, MIT © Better Lyrics
 settings-fonts-and-icons = גופנים וסמלים
 settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrument Sans (SIL OFL 1.1) • Lucide (ISC)
 # { $shown } is { $count } written with its thousands separators.
-}

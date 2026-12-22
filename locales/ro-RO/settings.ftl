@@ -651,7 +651,6 @@ settings-esc = Esc
 ## Updates
 
 settings-updates = Actualizări
-}
 settings-status = Stare
 settings-download = Descarcă
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
@@ -670,8 +669,6 @@ settings-background = Fundal
 settings-about-background-credit = O adaptare a Kawarp, MIT © Better Lyrics
 settings-fonts-and-icons = Fonturi și pictograme
 settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrument Sans (SIL OFL 1.1) • Lucide (ISC)
-# { $shown } is { $count } written with its thousands separators.
-}
 settings-sing-desc = Fișiere descărcate pentru modul „Cântă”: { $size }
 settings-sing-none = Fișierele nu au fost descărcate
 settings-sing-remove = Elimină

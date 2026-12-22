@@ -544,7 +544,6 @@ settings-esc = Esc
 ## Updates
 
 settings-updates = Обновления
-}
 settings-status = Состояние
 settings-download = Скачать
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
@@ -564,4 +563,3 @@ settings-about-background-credit = Порт Kawarp, MIT © Better Lyrics
 settings-fonts-and-icons = Шрифты и значки
 settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrument Sans (SIL OFL 1.1) • Lucide (ISC)
 # { $shown } is { $count } written with its thousands separators.
-}

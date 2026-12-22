@@ -544,7 +544,6 @@ settings-esc = एस्क
 ## Updates
 
 settings-updates = अद्यतन
-}
 settings-status = स्थिति
 settings-download = डाउनलोड करें
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).

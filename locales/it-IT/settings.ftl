@@ -546,7 +546,6 @@ settings-esc = Esc
 ## Updates
 
 settings-updates = Aggiornamenti
-}
 settings-status = Stato
 settings-download = Scarica
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).

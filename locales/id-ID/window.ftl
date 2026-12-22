@@ -23,7 +23,6 @@ window-tray-hide = Sembunyikan Aira mod
 window-tray-show = Tampilkan Aira mod
 window-quit = Keluar
 # Last in the card shown after updating, for the changes it leaves out.
-}
 window-keyboard-volume-up = Volume naik
 window-keyboard-volume-down = Volume turun
 widget-pin-playlist = Sematkan playlist

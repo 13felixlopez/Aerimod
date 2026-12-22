@@ -23,7 +23,6 @@ window-tray-hide = Ocultar Aira mod
 window-tray-show = Mostrar Aira mod
 window-quit = Sair
 # Last in the card shown after updating, for the changes it leaves out.
-}
 window-keyboard-volume-up = Aumentar volume
 window-keyboard-volume-down = Diminuir volume
 widget-pin-playlist = Fixar lista de reprodução

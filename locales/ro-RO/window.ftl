@@ -29,7 +29,6 @@ window-quit = Ieși
 window-startup-error-title = Aira mod nu a putut porni
 window-startup-error-log = Detaliile au fost salvate în { $path }.
 # Last in the card shown after updating, for the changes it leaves out.
-}
 window-keyboard-volume-up = Mărește volumul
 window-keyboard-volume-down = Redu volumul
 widget-pin-playlist = Fixează playlistul

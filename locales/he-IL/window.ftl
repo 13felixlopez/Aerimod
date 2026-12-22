@@ -27,7 +27,6 @@ window-tray-hide = הסתרת Aira mod
 window-tray-show = הצגת Aira mod
 window-quit = יציאה
 # Last in the card shown after updating, for the changes it leaves out.
-}
 window-keyboard-volume-up = הגברת עוצמת שמע
 window-keyboard-volume-down = הנמכת עוצמת שמע
 widget-pin-playlist = הצמדת פלייליסט

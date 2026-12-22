@@ -544,36 +544,10 @@ settings-esc = एस्क
 ## Updates
 
 settings-updates = अद्यतन
-settings-updates-dev-build = अपडेट केवल इंस्टॉल किए गए या पोर्टेबल ऐप में काम करते हैं (यह एक डेवलपमेंट बिल्ड है)।
-settings-checking-for-updates = अपडेट की जांच की जा रही है...
-settings-up-to-date = आप नवीनतम संस्करण ({ $version }) पर हैं।
-settings-update-downloading = डाउनलोड हो रहा है { $version }… { $percent }%
-settings-update-ready = संस्करण { $version } तैयार है। जब आप Aira mod बंद करते हैं तो यह इंस्टॉल हो जाता है।
-settings-update-available = संस्करण { $version } आ गया है। { $step }
-settings-update-failed = अपडेट की जांच नहीं की जा सकी: { $error }
-settings-update-rate-limited = { $minutes ->
-    [one] GitHub आपके नेटवर्क से अपडेट जाँच सीमित कर रहा है। { $minutes } मिनट में फिर कोशिश करें।
-   *[other] GitHub आपके नेटवर्क से अपडेट जाँच सीमित कर रहा है। { $minutes } मिनट में फिर कोशिश करें।
 }
-settings-version = संस्करण { $version }।
-settings-automatic-updates-desc-packaged = नए संस्करणों की जांच करें और जब कोई संस्करण आ जाए तो आपको बताएं।
-settings-automatic-updates-desc = पृष्ठभूमि में नए संस्करण डाउनलोड करें और ऐप बंद करने पर उन्हें इंस्टॉल करें।
-settings-automatic-updates = स्वचालित अपडेट
-settings-update-channel = चैनल अपडेट करें
-settings-nightly = रात्रिकालीन
-settings-stable = स्थिर
 settings-status = स्थिति
-settings-restart-to-update = अद्यतन करने के लिए पुनः आरंभ करें
 settings-download = डाउनलोड करें
-settings-check-now = अभी जांचें
-settings-another-copy = एक और प्रति
-settings-another-copy-desc = { $kind } से Aira mod भी इंस्टॉल किया गया है। उस प्रतिलिपि को हटाने के लिए, { $cmd } चलाएँ
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
-settings-another-copy-deb = .deb पैकेज
-settings-another-copy-arch = Arch पैकेज
-settings-another-copy-rpm = .rpm पैकेज
-settings-whats-new = नया क्या है
-settings-whats-new-in = { $version } में नया क्या है
 
 ## About
 
@@ -590,5 +564,3 @@ settings-about-background-credit = Kawarp का एक बंदरगाह, �
 settings-fonts-and-icons = फ़ॉन्ट और चिह्न
 settings-about-fonts-credit = Inter, DM Sans, Google सैन्स फ्लेक्स, Figtree, Instrument Sans (एसआईएल ओएफएल 1.1) • ल्यूसाइड (आईएससी)
 # { $shown } is { $count } written with its thousands separators.
-settings-downloads-and-counting = अब तक { $shown } डाउनलोड
-settings-counting-downloads = डाउनलोड की गिनती हो रही है...

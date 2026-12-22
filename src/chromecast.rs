@@ -225,6 +225,7 @@ pub enum Failure {
     /// It wouldn't start the media player: busy with something it won't leave, or part of
     /// a pair (which is played on instead).
     Refused,
+    CustomReceiver,
     /// It never fetched the stream: it can't reach this computer.
     Unreachable,
 }
@@ -233,6 +234,7 @@ impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::Refused => "the speaker refused to play",
+            Self::CustomReceiver => "the speaker did not start the custom Cast receiver",
             Self::Unreachable => "the speaker didn't fetch the stream",
         })
     }
@@ -243,6 +245,7 @@ impl std::error::Error for Failure {}
 pub fn describe(e: &anyhow::Error) -> String {
     match e.downcast_ref::<Failure>() {
         Some(Failure::Refused) => tr!("cast-refused").to_owned(),
+        Some(Failure::CustomReceiver) => tr!("settings-cast-receiver-launch-failed").to_owned(),
         Some(Failure::Unreachable) => tr!("cast-unreachable").to_owned(),
         None => tr!("airplay-failed").to_owned(),
     }
@@ -458,12 +461,12 @@ impl Session {
         let volume = status["status"]["volume"]["level"].as_f64().map(|v| v as f32);
 
         let app_id = if speaker.screen { crate::cast_screen::app_id() } else { None };
-        let receiver = app_id.unwrap_or(MEDIA_RECEIVER);
+        let receiver = app_id.as_deref().unwrap_or(MEDIA_RECEIVER);
         let id = ch.request(NS_RECEIVER, json!({ "type": "LAUNCH", "appId": receiver }))?;
         let launched = ch.wait(|_, p| p["requestId"] == id && (p["type"] == "RECEIVER_STATUS" || p["type"] == "LAUNCH_ERROR"))?;
         if launched["type"] == "LAUNCH_ERROR" {
             log::warn!("cast: {:?} wouldn't start its media player: {}", speaker.name, launched["reason"]);
-            return Err(Failure::Refused.into());
+            return Err(if app_id.is_some() { Failure::CustomReceiver } else { Failure::Refused }.into());
         }
         let app = launched["status"]["applications"]
             .as_array()

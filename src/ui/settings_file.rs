@@ -45,7 +45,7 @@ pub const KEYS: &[&str] = &[
     "close_to_tray", "tray_click_plays", "song_notifications", "media_controls", "auto_mini_on_focus_loss", "mini_pinned",
     "mini_all_spaces", "mini_lyrics", "mini_translation", "mini_lyrics_autohide", "mini_swipe_to_corner", "mini_cover_bg", "mini_pill_extended", "mini_cover_blur",
     "mini_cover_opacity", "mini_pill_opacity",
-    // Updates and Discord
+    // Chromecast and Discord
     "cast_mode", "discord_enabled", "discord",
 ];
 
@@ -60,7 +60,7 @@ const NUMBERS: &[&str] = &[
 const TEXT: &[&str] = &[
     "normalize", "crossfade_style", "crossfeed", "reverb_room", "content_language", "content_country", "start_page", "download_lyrics",
     "download_format", "language", "appearance", "custom_accent", "theme", "font", "lyric_providers", "lyric_lang", "lyric_skip_languages", "lyric_weight",
-    "lyric_look", "lyric_font", "update_channel", "sing_model",
+    "lyric_look", "lyric_font", "cast_mode", "sing_model",
 ];
 /// No text preference comes close to this long.
 const MAX_TEXT: usize = 1000;
@@ -73,6 +73,7 @@ fn fits(k: &str, v: &str) -> bool {
         "hidden_home_sections" | "hidden_tracks" | "discord" => serde_json::from_str::<serde_json::Value>(v).is_ok(),
         "flat_color" => crate::preset::hex(v).is_some(),
         "anim_speed" => v == "off" || number(v),
+        "cast_mode" => crate::cast_screen::Mode::ALL.into_iter().any(|mode| mode.key() == v),
         _ if NUMBERS.contains(&k) => number(v),
         _ if TEXT.contains(&k) => v.len() <= MAX_TEXT && !v.chars().any(char::is_control),
         _ => v == "1" || v == "0",

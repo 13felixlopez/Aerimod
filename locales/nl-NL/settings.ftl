@@ -544,36 +544,10 @@ settings-esc = Esc
 ## Updates
 
 settings-updates = Updates
-settings-updates-dev-build = Updates werken alleen in de geïnstalleerde of draagbare app. Dit is een ontwikkelbuild.
-settings-checking-for-updates = Zoeken naar updates…
-settings-up-to-date = Je gebruikt de nieuwste versie ({ $version }).
-settings-update-downloading = { $version } downloaden… { $percent }%
-settings-update-ready = Versie { $version } is klaar. De installatie begint als je Aira mod sluit.
-settings-update-available = Versie { $version } is beschikbaar. { $step }
-settings-update-failed = Controleren op updates is mislukt: { $error }
-settings-update-rate-limited = { $minutes ->
-    [one] GitHub beperkt het zoeken naar updates vanaf je netwerk. Probeer het opnieuw over { $minutes } minuut.
-   *[other] GitHub beperkt het zoeken naar updates vanaf je netwerk. Probeer het opnieuw over { $minutes } minuten.
 }
-settings-version = Versie { $version }.
-settings-automatic-updates-desc-packaged = Zoekt naar nieuwe versies en meldt wanneer er een verschijnt.
-settings-automatic-updates-desc = Downloadt nieuwe versies op de achtergrond en installeert ze als je de app sluit.
-settings-automatic-updates = Automatische updates
-settings-update-channel = Updatekanaal
-settings-nightly = Nachtelijke builds
-settings-stable = Stabiel
 settings-status = Status
-settings-restart-to-update = Herstarten om bij te werken
 settings-download = Downloaden
-settings-check-now = Nu controleren
-settings-another-copy = Andere installatie
-settings-another-copy-desc = Aira mod is ook geïnstalleerd via { $kind }. Verwijderopdracht: { $cmd }
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
-settings-another-copy-deb = het .deb-pakket
-settings-another-copy-arch = het Arch-pakket
-settings-another-copy-rpm = het .rpm-pakket
-settings-whats-new = Nieuw in deze versie
-settings-whats-new-in = Nieuw in { $version }
 
 ## About
 
@@ -590,8 +564,4 @@ settings-about-background-credit = Een port van Kawarp, MIT © Better Lyrics
 settings-fonts-and-icons = Lettertypen en pictogrammen
 settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrument Sans (SIL OFL 1.1) • Lucide (ISC)
 # { $shown } is { $count } written with its thousands separators.
-settings-downloads-and-counting = { $count ->
-    [one] Al { $shown } download
-   *[other] Al { $shown } downloads
 }
-settings-counting-downloads = Downloads tellen…

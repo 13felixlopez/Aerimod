@@ -7,6 +7,7 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 pub const NAMESPACE: &str = "urn:x-cast:local.aira.mod.presentation";
+pub const SETUP: &str = "https://13felixlopez.github.io/Aerimod/cast/setup.html";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
@@ -43,19 +44,53 @@ impl Mode {
     }
 }
 
-pub fn app_id() -> Option<&'static str> {
+static SAVED_APP_ID: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn parse_app_id(value: &str) -> Option<String> {
+    let id = value.trim().to_ascii_uppercase();
+    (id.len() == 8 && id.bytes().all(|byte| byte.is_ascii_hexdigit()) && id != "CC1AD845")
+        .then_some(id)
+}
+
+fn default_app_id() -> Option<&'static str> {
     static APP_ID: OnceLock<Option<String>> = OnceLock::new();
     APP_ID
         .get_or_init(|| {
             std::env::var("AIRA_CAST_APP_ID")
                 .ok()
                 .or_else(|| option_env!("AIRA_CAST_APP_ID").map(str::to_owned))
-                .map(|id| id.trim().to_ascii_uppercase())
-                .filter(|id| {
-                    id.len() == 8 && id.bytes().all(|c| c.is_ascii_hexdigit()) && id != "CC1AD845"
-                })
+                .and_then(|id| parse_app_id(&id))
         })
         .as_deref()
+}
+
+pub fn saved_app_id() -> Option<String> {
+    SAVED_APP_ID.lock().unwrap().clone()
+}
+
+pub fn set_saved_app_id(id: Option<String>) {
+    *SAVED_APP_ID.lock().unwrap() = id;
+}
+
+pub fn app_id() -> Option<String> {
+    saved_app_id().or_else(|| default_app_id().map(str::to_owned))
+}
+
+pub fn configured() -> bool {
+    SAVED_APP_ID.lock().unwrap().is_some() || default_app_id().is_some()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_app_id;
+
+    #[test]
+    fn the_cast_id_is_normalized_and_identifies_a_custom_receiver() {
+        assert_eq!(parse_app_id(" ab1234cd ").as_deref(), Some("AB1234CD"));
+        for invalid in ["", "CC1AD845", "1234567", "12345-78", "G1234567"] {
+            assert_eq!(parse_app_id(invalid), None, "{invalid}");
+        }
+    }
 }
 
 #[derive(Default, PartialEq, Eq)]

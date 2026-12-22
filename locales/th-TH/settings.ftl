@@ -544,33 +544,9 @@ settings-esc = Esc
 ## Updates
 
 settings-updates = อัปเดต
-settings-updates-dev-build = การอัปเดตใช้งานได้เฉพาะในแอปที่ติดตั้งหรือพกพาเท่านั้น (นี่คือรุ่นการพัฒนา)
-settings-checking-for-updates = กำลังตรวจสอบการอัปเดต...
-settings-up-to-date = คุณกำลังใช้เวอร์ชันล่าสุด ({ $version })
-settings-update-downloading = กำลังดาวน์โหลด { $version }… { $percent }%
-settings-update-ready = เวอร์ชัน { $version } พร้อมใช้งานแล้ว จะติดตั้งเมื่อคุณปิด Aira mod
-settings-update-available = เวอร์ชัน { $version } ออกแล้ว { $step }
-settings-update-failed = ไม่สามารถตรวจสอบการอัปเดต: { $error }
-settings-update-rate-limited = GitHub กำลังจำกัดการตรวจอัปเดตจากเครือข่ายของคุณ ลองอีกครั้งใน { $minutes } นาที
-settings-version = เวอร์ชัน { $version }.
-settings-automatic-updates-desc-packaged = ตรวจสอบเวอร์ชันใหม่และแจ้งให้คุณทราบเมื่อมีการออก
-settings-automatic-updates-desc = ดาวน์โหลดเวอร์ชันใหม่ในเบื้องหลังและติดตั้งเมื่อคุณปิดแอป
-settings-automatic-updates = อัปเดตอัตโนมัติ
-settings-update-channel = อัปเดตช่อง
-settings-nightly = ทุกคืน
-settings-stable = เสถียร
 settings-status = สถานะ
-settings-restart-to-update = เริ่มต้นใหม่เพื่ออัปเดต
 settings-download = ดาวน์โหลด
-settings-check-now = ตรวจสอบเลย
-settings-another-copy = อีกฉบับหนึ่ง
-settings-another-copy-desc = Aira mod ได้รับการติดตั้งจาก { $kind } ด้วย หากต้องการลบสำเนานั้น ให้รัน { $cmd }
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
-settings-another-copy-deb = แพ็กเกจ .deb
-settings-another-copy-arch = แพ็กเกจ Arch
-settings-another-copy-rpm = แพ็กเกจ .rpm
-settings-whats-new = มีอะไรใหม่
-settings-whats-new-in = มีอะไรใหม่ใน { $version }
 
 ## About
 
@@ -587,5 +563,3 @@ settings-about-background-credit = พอร์ตของ Kawarp, MIT © Bette
 settings-fonts-and-icons = แบบอักษรและไอคอน
 settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrument Sans (SIL OFL 1.1) • ลูไซด์ (ISC)
 # { $shown } is { $count } written with its thousands separators.
-settings-downloads-and-counting = ดาวน์โหลดแล้ว { $shown } ครั้ง
-settings-counting-downloads = กำลังนับการดาวน์โหลด...

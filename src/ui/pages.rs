@@ -3541,6 +3541,8 @@ fn settings_sound(app: &mut App, ui: &mut Ui) {
                 app.set_local_network();
             }
         });
+        divider(ui);
+        ui.collapsing(tr!("settings-cast-receiver-title"), |ui| cast_receiver_settings(app, ui));
     });
 }
 
@@ -5298,6 +5300,33 @@ fn play_on_picker(app: &mut App, ui: &mut Ui) {
     play_on_menu(app, btn.clicked(), popup, 340.0);
 }
 
+fn cast_receiver_settings(app: &mut App, ui: &mut Ui) {
+    use crate::cast_screen;
+    ui.horizontal(|ui| {
+        let title = tr!("settings-cast-receiver-id");
+        let input = ui.add(egui::TextEdit::singleline(&mut app.cast_receiver_input)
+            .hint_text(title).desired_width(135.0).char_limit(24));
+        let empty = app.cast_receiver_input.trim().is_empty();
+        let id = cast_screen::parse_app_id(&app.cast_receiver_input);
+        let valid = empty || id.is_some();
+        let enabled = valid && id != cast_screen::saved_app_id();
+        if (enabled && input.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
+            || ui.add_enabled_ui(enabled, |ui| pill(ui, tr!("settings-save"), None, false)).inner.clicked()
+        {
+            app.cast_receiver_input = id.clone().unwrap_or_default();
+            cast_screen::set_saved_app_id(id);
+            if app.destination.kind() == Some(crate::destination::Kind::Chromecast) {
+                app.set_destination(crate::destination::Destination::default(), String::new());
+            }
+            app.toast(tr!("settings-cast-receiver-saved"));
+        }
+        if !valid {
+            input.on_hover_text(tr!("settings-cast-receiver-invalid"));
+        }
+    });
+    ui.hyperlink_to(tr!("settings-cast-receiver-setup"), cast_screen::SETUP);
+}
+
 /// "Play on", in `popup` (`opened` this frame): this computer's sound cards, then speakers
 /// on the network. For Settings › Playback and the player bar's button.
 pub(super) fn play_on_menu(app: &mut App, opened: bool, popup: egui::Popup, width: f32) {
@@ -5353,6 +5382,7 @@ pub(super) fn play_on_menu(app: &mut App, opened: bool, popup: egui::Popup, widt
                     ui.data_mut(|d| d.insert_temp(since, now));
                 }
             }
+            ui.collapsing(tr!("settings-cast-receiver-title"), |ui| cast_receiver_settings(app, ui));
             if !app.local_network {
                 return;
             }
@@ -5361,7 +5391,7 @@ pub(super) fn play_on_menu(app: &mut App, opened: bool, popup: egui::Popup, widt
                 use crate::cast_screen::{self, Mode};
                 widgets::menu_divider(ui);
                 super::nowplaying::menu_caption(ui, tr!("settings-cast-screen"));
-                let configured = cast_screen::app_id().is_some();
+                let configured = cast_screen::configured();
                 for mode in Mode::ALL {
                     let active = if configured { app.cast_mode } else { Mode::Cover };
                     if ui.add_enabled_ui(configured || mode == Mode::Cover, |ui| option_row(ui, mode.label(), mode == active)).inner.clicked() {

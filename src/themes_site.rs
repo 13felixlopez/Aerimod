@@ -217,7 +217,7 @@ mod tests {
     fn links_to_a_theme() {
         for (link, id) in [
             ("aeri://theme/midnight-drive", "midnight-drive"),
-            ("Aira mod://Theme/midnight-drive/?from=site#top", "midnight-drive"),
+            ("AIRA-MOD://Theme/midnight-drive/?from=site#top", "midnight-drive"),
             ("ytm-rs://theme/midnight-drive", "midnight-drive"),
             ("ytm-rs://theme/midnight-drive/", "midnight-drive"),
             ("YTM-RS://Theme/abc", "abc"),

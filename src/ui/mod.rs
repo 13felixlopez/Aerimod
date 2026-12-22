@@ -869,6 +869,7 @@ pub struct App {
     /// sound cards last listed there.
     destination: crate::destination::Destination,
     cast_mode: crate::cast_screen::Mode,
+    cast_receiver_input: String,
     destination_name: String,
     output_devices: Vec<crate::audio::OutputDevice>,
     /// When speakers were last wanted here (the "Play on" menu up, or the setting turned on):
@@ -1579,6 +1580,7 @@ impl App {
             music_videos: Default::default(),
             destination: crate::destination::Destination::parse(&get("output_device").unwrap_or_default()),
             cast_mode: crate::cast_screen::Mode::parse(&get("cast_mode").unwrap_or_default()),
+            cast_receiver_input: crate::cast_screen::saved_app_id().unwrap_or_default(),
             destination_name: get("output_device_name").unwrap_or_default(),
             output_devices: Vec::new(),
             speakers_wanted: None,
@@ -3433,6 +3435,7 @@ impl App {
         storage.set_string("start_page", start.to_owned());
         storage.set_string("sidebar_collapsed", b(self.sidebar_collapsed));
         storage.set_string("cast_mode", self.cast_mode.key().to_owned());
+        storage.set_string("cast_app_id", crate::cast_screen::saved_app_id().unwrap_or_default());
         storage.set_string("youtube_links", b(self.youtube_links));
         storage.set_string("hidden_home_sections", serde_json::to_string(&self.hidden_home).unwrap_or_default());
         storage.set_string("hidden_tracks", serde_json::to_string(&*self.hidden_tracks).unwrap_or_default());

@@ -279,6 +279,9 @@ fn main() -> eframe::Result {
             let volume = if std::env::var_os("YTM_MUTE").is_some() { 0.0 } else { volume };
 
             let device = destination::Destination::parse(&cc.storage.and_then(|s| s.get_string("output_device")).unwrap_or_default());
+            cast_screen::set_saved_app_id(
+                cc.storage.and_then(|s| s.get_string("cast_app_id")).and_then(|id| cast_screen::parse_app_id(&id)),
+            );
             // Before the audio engine, which looks for picked network speakers if it may.
             destination::set_allowed(cc.storage.and_then(|s| s.get_string("local_network")).is_some_and(|v| v == "1"));
 

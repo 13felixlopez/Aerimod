@@ -721,7 +721,7 @@ impl App {
 
     fn cast_screen_mode(&self) -> crate::cast_screen::Mode {
         use crate::{cast_screen, destination::{Destination, Kind}};
-        if cast_screen::app_id().is_some()
+        if cast_screen::configured()
             && let Destination::Remote { kind: Kind::Chromecast, members } = &self.destination
             && crate::chromecast::has_screen(members)
         {

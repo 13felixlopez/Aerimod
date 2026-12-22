@@ -462,6 +462,12 @@ settings-cast-cover = Portada
 settings-cast-video = Video
 settings-cast-lyrics = Letra
 settings-cast-receiver-required = Para mostrar video o letra, configura el ID del receptor Cast de Aira mod.
+settings-cast-receiver-title = Configurar receptor Chromecast
+settings-cast-receiver-id = ID de aplicación Cast
+settings-cast-receiver-invalid = Introduce un ID de aplicación de Google Cast de ocho caracteres.
+settings-cast-receiver-saved = Receptor guardado. Selecciona tu pantalla en Reproducir en.
+settings-cast-receiver-setup = Abrir guía de configuración
+settings-cast-receiver-launch-failed = La pantalla no pudo abrir el receptor personalizado. Revisa el ID y registra el dispositivo si el receptor aún está sin publicar.
 settings-fork-update-title = Actualizaciones de Aira mod
 settings-fork-update-check = Buscar actualizaciones
 settings-fork-update-checking = Buscando una versión de Aira mod en GitHub…
@@ -560,36 +566,10 @@ settings-esc = Esc
 ## Updates
 
 settings-updates = Actualizaciones
-settings-updates-dev-build = Las actualizaciones solo funcionan en la app instalada o portátil (esta es una build de desarrollo).
-settings-checking-for-updates = Buscando actualizaciones…
-settings-up-to-date = Estás en la última versión ({ $version }).
-settings-update-downloading = Descargando { $version }… { $percent }%
-settings-update-ready = La versión { $version } está lista. Se instala al cerrar Aira mod.
-settings-update-available = La versión { $version } está disponible. { $step }
-settings-update-failed = No se pudieron buscar actualizaciones: { $error }
-settings-update-rate-limited = { $minutes ->
-    [one] GitHub está limitando las búsquedas de actualizaciones desde tu red. Inténtalo de nuevo en { $minutes } minuto.
-   *[other] GitHub está limitando las búsquedas de actualizaciones desde tu red. Inténtalo de nuevo en { $minutes } minutos.
 }
-settings-version = Versión { $version }.
-settings-automatic-updates-desc-packaged = Buscar versiones nuevas y avisar cuando haya una.
-settings-automatic-updates-desc = Descargar versiones nuevas en segundo plano e instalarlas al cerrar la app.
-settings-automatic-updates = Actualizaciones automáticas
-settings-update-channel = Canal de actualización
-settings-nightly = Nightly
-settings-stable = Estable
 settings-status = Estado
-settings-restart-to-update = Reiniciar para actualizar
 settings-download = Descargar
-settings-check-now = Comprobar ahora
-settings-another-copy = Otra copia
-settings-another-copy-desc = Aira mod también está instalado desde { $kind }. Para quitar esa copia, ejecuta { $cmd }
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
-settings-another-copy-deb = el .deb
-settings-another-copy-arch = el paquete de Arch
-settings-another-copy-rpm = el .rpm
-settings-whats-new = Novedades
-settings-whats-new-in = Novedades en { $version }
 
 ## About
 
@@ -606,8 +586,4 @@ settings-about-background-credit = Un port de Kawarp, MIT © Better Lyrics
 settings-fonts-and-icons = Fuentes e iconos
 settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrument Sans (SIL OFL 1.1) • Lucide (ISC)
 # { $shown } is { $count } written with its thousands separators.
-settings-downloads-and-counting = { $count ->
-    [one] { $shown } descarga y contando
-   *[other] { $shown } descargas y contando
 }
-settings-counting-downloads = Contando descargas…

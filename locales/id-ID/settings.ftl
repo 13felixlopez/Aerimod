@@ -544,33 +544,9 @@ settings-esc = Esc
 ## Updates
 
 settings-updates = Pembaruan
-settings-updates-dev-build = Pembaruan hanya berfungsi pada aplikasi yang terpasang atau versi portabel (ini merupakan build pengembangan).
-settings-checking-for-updates = Lagi ngecek pembaruan…
-settings-up-to-date = Anda sudah menggunakan versi terbaru ({ $version }).
-settings-update-downloading = Mengunduh { $version }… { $percent }%
-settings-update-ready = Versi { $version } sudah siap. Akan dipasang saat Anda menutup Aira mod.
-settings-update-available = Versi { $version } telah dirilis. { $step }
-settings-update-failed = Gagal memeriksa pembaruan: { $error }
-settings-update-rate-limited = GitHub sedang membatasi pemeriksaan pembaruan dari jaringan Anda. Coba lagi dalam { $minutes } menit.
-settings-version = Versi { $version }.
-settings-automatic-updates-desc-packaged = Periksa versi baru dan beri tahu Anda saat versi tersebut telah dirilis.
-settings-automatic-updates-desc = Unduh versi baru di latar belakang dan pasang saat Anda menutup aplikasi.
-settings-automatic-updates = Pembaruan otomatis
-settings-update-channel = Jalur pembaruan
-settings-nightly = Nightly
-settings-stable = Stable
 settings-status = Status
-settings-restart-to-update = Mulai ulang untuk memperbarui
 settings-download = Unduh
-settings-check-now = Periksa sekarang
-settings-another-copy = Salinan lain
-settings-another-copy-desc = Aira mod juga terpasang melalui { $kind }. Untuk menghapus salinan tersebut, jalankan { $cmd }
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
-settings-another-copy-deb = paket .deb
-settings-another-copy-arch = paket Arch
-settings-another-copy-rpm = paket .rpm
-settings-whats-new = Yang baru
-settings-whats-new-in = Yang baru di { $version }
 
 ## About
 
@@ -587,7 +563,4 @@ settings-about-background-credit = Port dari Kawarp, MIT © Better Lyrics
 settings-fonts-and-icons = Font dan ikon
 settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrument Sans (SIL OFL 1.1) • Lucide (ISC)
 # { $shown } is { $count } written with its thousands separators.
-settings-downloads-and-counting = { $count ->
-   *[other] { $shown } unduhan dan terus bertambah
 }
-settings-counting-downloads = Menghitung jumlah unduhan…

@@ -1,6 +1,5 @@
 ### App interface.
 
-window-update-ready = Güncelleme hazır
 
 ui-off = Kapalı
 ui-none = Hiçbiri
@@ -23,27 +22,7 @@ window-restore = Geri Yükle
 window-tray-hide = Aira mod'yi gizle
 window-tray-show = Aira mod’yi göster
 window-quit = Çık
-window-update-available = Güncelleme mevcut
-window-release-available = Aira mod { $version } çıktı
-window-update-to = Aira mod { $version }'ye güncellemek için yeniden başlatın
-window-release-notes-github = GitHub ile ilgili tam sürüm notları
-window-current-version = Çalıştırdığınız sürüm.
-window-loading-notes = Sürüm notları yükleniyor…
-window-later = Daha sonra
-window-updated = { $version }'ye güncellendi
-window-what-changed = İşte değişenler.
 # Last in the card shown after updating, for the changes it leaves out.
-window-more-changes = + { $count } değişiklik daha
-window-dismiss = Reddet
-window-all-notes = Tüm notları görün
-window-got-it = Anladım
-window-installed-when-closed = Sürüm { $version } hazır. Uygulamayı kapattığınızda yüklenir.
-window-notes-status = { $version }'desiniz. { $step }
-window-package-instructions = Yeni paketi indirin ve sudo pacman -U ile yükleyin.
-window-package-download = Yeni .deb'yi indirin ve bunun üzerine kurmak için açın.
-window-package-rpm = Yeni .rpm dosyasını indirip bunun üzerine kurun: Fedora’da sudo dnf install, openSUSE’de sudo zypper install --oldpackage --allow-unsigned-rpm.
-window-package-appimage = Yeni AppImage'ı indirin ve bunu onun yerine kullanın.
-window-package-flatpak = Bu kopya Flatpak ile güncellenir: flatpak update çalıştırın veya yazılım mağazanıza bakın.
 window-keyboard-volume-up = Sesi artır
 window-keyboard-volume-down = Sesi kıs
 widget-pin-playlist = Oynatma listesini sabitle

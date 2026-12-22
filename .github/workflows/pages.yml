@@ -1,6 +1,9 @@
-name: Website
+name: Receptor Chromecast
 
 on:
+  push:
+    branches: [main]
+    paths: ["site/cast/**", "site/icon-512.png", "site/favicon.ico", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,10 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Version asset URLs
-        run: sed -i "s/__V__/${GITHUB_SHA::8}/g" site/index.html site/jam/index.html site/jam/stats/index.html
+      - name: Preparar el receptor
+        run: |
+          mkdir -p cast-pages/cast
+          cp site/cast/{index.html,receiver.css,receiver.js,setup.html} cast-pages/cast/
+          cp site/{icon-512.png,favicon.ico} cast-pages/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: cast-pages
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -499,7 +499,7 @@ mod tests {
     #[test]
     fn app_protocol() {
         assert_eq!(parse("aira-mod://jam/ABC234").as_deref(), Some("ABC234"));
-        assert_eq!(parse("Aira mod://JAM/aBc234/").as_deref(), Some("ABC234"));
+        assert_eq!(parse("AIRA-MOD://JAM/aBc234/").as_deref(), Some("ABC234"));
         assert_eq!(parse("\"aira-mod://jam/?c=xyz789\"").as_deref(), Some("XYZ789"));
         assert_eq!(parse("aira-mod://jam/ABC234").as_deref(), Some("ABC234"));
         assert_eq!(parse("aira-mod://jam/JMAB-C234").as_deref(), Some("ABC234"));

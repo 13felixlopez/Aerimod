@@ -496,12 +496,13 @@ mod tests {
         assert_eq!(tooltip(None), "Aira mod");
         assert_eq!(tooltip(Some("Song — Artist")), "Aira mod\nSong — Artist");
         // Just fits under the name and its line break: left as it is.
-        let fits = "a".repeat(127 - 5);
+        let capacity = 127 - "Aira mod\n".encode_utf16().count();
+        let fits = "a".repeat(capacity);
         assert_eq!(tooltip(Some(&fits)), format!("Aira mod\n{fits}"));
-        assert_eq!(tooltip(Some(&"a".repeat(200))), format!("Aira mod\n{}…", "a".repeat(121)));
+        assert_eq!(tooltip(Some(&"a".repeat(200))), format!("Aira mod\n{}…", "a".repeat(capacity - 1)));
         // Cut between characters, never inside one (an emoji is two UTF-16 ones).
         let emoji = tooltip(Some(&"😀".repeat(100)));
-        assert_eq!(emoji, format!("Aira mod\n{}…", "😀".repeat(60)));
+        assert_eq!(emoji, format!("Aira mod\n{}…", "😀".repeat((capacity - 1) / 2)));
         assert!(emoji.encode_utf16().count() <= 127);
     }
 

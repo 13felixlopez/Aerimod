@@ -599,6 +599,7 @@ settings-fork-update-checking = Checking GitHub for an Aira mod release…
 settings-fork-update-current = This version is up to date.
 settings-fork-update-available = Aira mod { $version } is available in Settings › About.
 settings-fork-update-download = Download installer
+settings-fork-update-portable = Download update
 settings-fork-update-downloading = Downloading and verifying the installer…
 settings-fork-update-ready = The verified installer is ready.
 settings-fork-update-install = Open installer

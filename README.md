@@ -6,7 +6,7 @@
 
 ## Descargar e instalar
 
-Descarga el archivo `aira-mod-setup-0.5.5.exe` de [Releases](https://github.com/13felixlopez/Aerimod/releases/latest) y ejecútalo en Windows 10 u 11 de 64 bits (x64). El asistente instala Aira mod para tu usuario, añade un acceso al menú Inicio y registra la desinstalación en Configuración de Windows. Puedes elegir el idioma y crear un acceso directo en el escritorio.
+Descarga el archivo `aira-mod-setup-0.5.6.exe` de [Releases](https://github.com/13felixlopez/Aerimod/releases/latest) y ejecútalo en Windows 10 u 11 de 64 bits (x64). El asistente instala Aira mod para tu usuario, añade un acceso al menú Inicio y registra la desinstalación en Configuración de Windows. Puedes elegir el idioma y crear un acceso directo en el escritorio.
 
 El archivo `aira-mod.exe` que sale directamente de Cargo es el ejecutable suelto. Si quieres el asistente de instalación, descarga el archivo que lleva `-setup-` en el nombre. Para una instalación realmente portátil, coloca el archivo `portable.txt` de `installer/` junto al ejecutable. Así los ajustes se guardan en una carpeta `data` al lado del programa.
 

@@ -480,6 +480,7 @@ settings-fork-update-checking = Buscando una versión de Aira mod en GitHub…
 settings-fork-update-current = Esta versión está al día.
 settings-fork-update-available = Aira mod { $version } está disponible en Configuración › Acerca de.
 settings-fork-update-download = Descargar instalador
+settings-fork-update-portable = Descargar actualización
 settings-fork-update-downloading = Descargando y verificando el instalador…
 settings-fork-update-ready = El instalador verificado está listo.
 settings-fork-update-install = Abrir instalador

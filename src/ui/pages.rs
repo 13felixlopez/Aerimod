@@ -4997,6 +4997,11 @@ fn settings_fork_updates(app: &mut App, ui: &mut Ui) {
                         app.updates.download(&app.backend, ui.ctx(), update.clone());
                     }
                 }
+                Status::Available(ref update) => {
+                    if let Some(url) = update.download_url() {
+                        ui.hyperlink_to(tr!("settings-fork-update-portable"), url);
+                    }
+                }
                 Status::Ready(ref path) => {
                     if pill(ui, tr!("settings-fork-update-install"), None, false).clicked() {
                         match std::process::Command::new(path).spawn() {
@@ -5013,7 +5018,7 @@ fn settings_fork_updates(app: &mut App, ui: &mut Ui) {
                         app.updates.check(&app.backend, ui.ctx());
                     }
                 }
-                Status::Available(_) | Status::Checking | Status::Downloading => {}
+                Status::Checking | Status::Downloading => {}
             }
         });
         ui.hyperlink_to(tr!("settings-fork-update-releases"), RELEASES);

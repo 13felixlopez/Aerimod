@@ -35,6 +35,12 @@ impl Update {
     pub fn can_install(&self) -> bool {
         self.installer.is_some() && crate::install::installed()
     }
+
+    /// Direct asset URL for portable builds, which cannot replace themselves.
+    pub fn download_url(&self) -> Option<String> {
+        let installer = self.installer.as_ref()?;
+        Some(format!("{RELEASES}/download/v{}/{}", self.version, installer.name))
+    }
 }
 
 #[derive(Clone)]

@@ -6,7 +6,7 @@
 
 ## Descargar e instalar
 
-Descarga el archivo `aira-mod-setup-0.5.3.exe` de [Releases](https://github.com/13felixlopez/Aerimod/releases/latest) y ejecútalo en Windows 10 u 11 de 64 bits (x64). El asistente instala Aira mod para tu usuario, añade un acceso al menú Inicio y registra la desinstalación en Configuración de Windows. Puedes elegir el idioma y crear un acceso directo en el escritorio.
+Descarga el archivo `aira-mod-setup-0.5.4.exe` de [Releases](https://github.com/13felixlopez/Aerimod/releases/latest) y ejecútalo en Windows 10 u 11 de 64 bits (x64). El asistente instala Aira mod para tu usuario, añade un acceso al menú Inicio y registra la desinstalación en Configuración de Windows. Puedes elegir el idioma y crear un acceso directo en el escritorio.
 
 El archivo `aira-mod.exe` que sale directamente de Cargo es el ejecutable suelto. Si quieres el asistente de instalación, descarga el archivo que lleva `-setup-` en el nombre. Para una instalación realmente portátil, coloca el archivo `portable.txt` de `installer/` junto al ejecutable. Así los ajustes se guardan en una carpeta `data` al lado del programa.
 
@@ -16,11 +16,15 @@ Aira mod busca versiones estables en [13felixlopez/Aerimod](https://github.com/1
 
 ## Reproducir en una pantalla
 
-Abre **Reproducir en**, activa la búsqueda de dispositivos en tu red y selecciona una pantalla Chromecast. En **Mostrar en Chromecast** puedes elegir **Portada**, **Video** o **Letra**. Si falta el video o la letra, el receptor muestra la portada. Las letras con tiempos siguen la posición de reproducción. El modo video envía la imagen del videoclip a un máximo de 10 fps.
+Abre **Reproducir en**, activa la búsqueda de dispositivos en tu red y selecciona una pantalla Chromecast. En **Mostrar en Chromecast** puedes elegir **Portada**, **Video**, **Letra** o **Modo fiesta**. El modo fiesta muestra la portada, letras grandes cuando están disponibles y la próxima canción. Si falta el video o la letra, el receptor muestra la portada. Las letras con tiempos siguen la posición de reproducción. El modo video envía la imagen del videoclip a un máximo de 10 fps.
 
 La portada funciona con el receptor estándar de Chromecast. Para activar video y letra, registra [el receptor HTTPS de Aira mod](https://13felixlopez.github.io/Aerimod/cast/) como **Custom Receiver** en la [consola de Google Cast](https://cast.google.com/publish/). Si aún está sin publicar, registra el Chromecast como dispositivo de prueba en esa consola. Pega el ID de ocho caracteres en **Reproducir en › Configurar receptor Chromecast** y pulsa **Guardar**. Puedes abrir el mismo formulario desde **Configuración › Sonido**.
 
 La [guía en español](https://13felixlopez.github.io/Aerimod/cast/setup.html) incluye los pasos de registro. Para distribuir compilaciones con un receptor incorporado, define la variable `AIRA_CAST_APP_ID` en GitHub Actions. Si guardas un ID en la aplicación, se usa antes que el ID incorporado.
+
+## Control desde el móvil
+
+En **Configuración › Conexiones**, activa **Control desde el móvil**. Abre en el móvil el enlace privado que aparece debajo, estando en la misma red Wi-Fi que el PC. Podrás pausar, saltar canciones, ajustar posición y volumen, y elegir una canción de la cola. El enlace cambia al desactivar y volver a activar la función; desactívala para cerrar el acceso. Puede ser necesario permitir Aira mod en el firewall de Windows para redes privadas. La conexión local usa HTTP, así que comparte el enlace solo con personas de confianza en tu red.
 
 ## Uso diario
 

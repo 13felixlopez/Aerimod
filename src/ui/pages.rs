@@ -4763,10 +4763,24 @@ fn settings_app_icon(app: &mut App, ui: &mut Ui) {
 /// Settings › Connections, above Discord's sections (`presence::settings`).
 fn settings_connections(app: &mut App, ui: &mut Ui) {
     let mut remote_enabled = app.remote_enabled;
+    let mut mobile_enabled = app.mobile_enabled;
     settings_section(ui, tr!("settings-connections"), None, None, |ui| {
         setting_row(ui, tr!("settings-stream-deck"), Some(tr!("settings-stream-deck-desc")), |ui| {
             toggle(ui, &mut remote_enabled, tr!("settings-stream-deck"));
         });
+        divider(ui);
+        setting_row(ui, tr!("settings-mobile-remote"), Some(tr!("settings-mobile-remote-desc")), |ui| {
+            toggle(ui, &mut mobile_enabled, tr!("settings-mobile-remote"));
+        });
+        if mobile_enabled && let Some(url) = app.remote.mobile_url() {
+            ui.label(tr!("settings-mobile-remote-link"));
+            ui.horizontal(|ui| {
+                ui.label(url);
+                if ui.button(tr!("settings-mobile-remote-copy")).clicked() {
+                    ui.ctx().copy_text(url.to_owned());
+                }
+            });
+        }
         divider(ui);
         let busy = app.lastfm_busy.load(Ordering::Relaxed);
         let available = crate::lastfm::available();
@@ -4831,6 +4845,7 @@ fn settings_connections(app: &mut App, ui: &mut Ui) {
         }
     });
     app.remote_enabled = remote_enabled;
+    app.mobile_enabled = mobile_enabled;
 }
 
 /// The fixed in-window shortcuts, below the editable ones.

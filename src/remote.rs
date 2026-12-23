@@ -16,6 +16,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
 use serde_json::Value;
 use tokio::net::TcpListener;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{oneshot, watch};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
@@ -24,6 +25,7 @@ use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 /// `ws://127.0.0.1:26540`. Not `localhost`: that can resolve to IPv6, which isn't bound.
 pub const PORT: u16 = 26540;
+const MOBILE_PORT: u16 = 26541;
 
 const MAX_MESSAGE: usize = 4096;
 
@@ -168,6 +170,8 @@ pub struct Remote {
     up_next: UpNext,
     /// Clients connected now.
     clients: Arc<AtomicUsize>,
+    mobile_stop: Option<oneshot::Sender<()>>,
+    mobile_url: Option<String>,
 }
 
 impl Remote {
@@ -182,6 +186,8 @@ impl Remote {
             stop: None,
             up_next: UpNext::default(),
             clients: Arc::default(),
+            mobile_stop: None,
+            mobile_url: None,
         }
     }
 
@@ -233,6 +239,47 @@ impl Remote {
         }
     }
 
+    pub fn mobile_url(&self) -> Option<&str> {
+        self.mobile_url.as_deref()
+    }
+
+    pub fn start_mobile(&mut self, wake: impl Fn() + Send + Sync + 'static) {
+        if self.mobile_stop.is_some() { return; }
+        let Ok(listener) = std::net::TcpListener::bind(("0.0.0.0", MOBILE_PORT)) else {
+            log::warn!("mobile remote: port {MOBILE_PORT} unavailable");
+            return;
+        };
+        if listener.set_nonblocking(true).is_err() { return; }
+        let mut token = [0u8; 16];
+        if getrandom::fill(&mut token).is_err() { return; }
+        let token: String = token.iter().map(|b| format!("{b:02x}")).collect();
+        let (stop_tx, stop_rx) = oneshot::channel();
+        let state = self.state.subscribe();
+        let cmds = self.cmd_tx.clone();
+        let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(wake);
+        let secret = token.clone();
+        if std::thread::Builder::new().name("mobile remote".into()).spawn(move || {
+            let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return };
+            rt.block_on(async move {
+                let Ok(listener) = TcpListener::from_std(listener) else { return };
+                mobile_loop(listener, secret, state, cmds, wake, stop_rx).await;
+            });
+        }).is_err() { return; }
+        let ip = std::net::UdpSocket::bind("0.0.0.0:0").ok()
+            .and_then(|socket| {
+                socket.connect("192.0.2.1:80").ok()?;
+                Some(socket.local_addr().ok()?.ip())
+            })
+            .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST));
+        self.mobile_url = Some(format!("http://{ip}:{MOBILE_PORT}/{token}/"));
+        self.mobile_stop = Some(stop_tx);
+    }
+
+    pub fn stop_mobile(&mut self) {
+        if let Some(stop) = self.mobile_stop.take() { let _ = stop.send(()); }
+        self.mobile_url = None;
+    }
+
     /// Send `snap` to every client, if it differs from the last one.
     pub fn publish(&self, snap: Snapshot) {
         self.state.send_if_modified(|cur| {
@@ -279,7 +326,90 @@ impl Remote {
 impl Drop for Remote {
     fn drop(&mut self) {
         self.stop();
+        self.stop_mobile();
     }
+}
+
+async fn mobile_loop(
+    listener: TcpListener,
+    token: String,
+    state: watch::Receiver<Snapshot>,
+    cmds: Sender<Cmd>,
+    wake: Arc<dyn Fn() + Send + Sync>,
+    mut stop: oneshot::Receiver<()>,
+) {
+    loop {
+        tokio::select! {
+            _ = &mut stop => return,
+            accepted = listener.accept() => {
+                let Ok((stream, _)) = accepted else { return };
+                let token = token.clone();
+                let state = state.clone();
+                let cmds = cmds.clone();
+                let wake = wake.clone();
+                tokio::spawn(async move {
+                    let _ = tokio::time::timeout(Duration::from_secs(5), mobile_request(stream, &token, state, cmds, wake)).await;
+                });
+            }
+        }
+    }
+}
+
+async fn mobile_request(
+    mut stream: tokio::net::TcpStream,
+    token: &str,
+    state: watch::Receiver<Snapshot>,
+    cmds: Sender<Cmd>,
+    wake: Arc<dyn Fn() + Send + Sync>,
+) -> std::io::Result<()> {
+    const MAX: usize = 8192;
+    let mut bytes = Vec::new();
+    let mut buf = [0u8; 2048];
+    let header_end = loop {
+        let n = stream.read(&mut buf).await?;
+        if n == 0 || bytes.len() + n > MAX { return Ok(()); }
+        bytes.extend_from_slice(&buf[..n]);
+        if let Some(at) = bytes.windows(4).position(|w| w == b"\r\n\r\n") { break at + 4; }
+    };
+    let Ok(head) = std::str::from_utf8(&bytes[..header_end]) else { return Ok(()) };
+    let Some(first) = head.lines().next() else { return Ok(()) };
+    let mut parts = first.split_whitespace();
+    let (Some(method), Some(path)) = (parts.next(), parts.next()) else { return Ok(()) };
+    let base = format!("/{token}/");
+    let (status, kind, body): (&str, &str, Vec<u8>) = if path == base && method == "GET" {
+        ("200 OK", "text/html; charset=utf-8", include_str!("../site/mobile/index.html").as_bytes().to_vec())
+    } else if path == format!("{base}state") && method == "GET" {
+        ("200 OK", "application/json", snapshot_json(&state.borrow()).into_bytes())
+    } else if path == format!("{base}command") && method == "POST" {
+        let length = head.lines().find_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            name.eq_ignore_ascii_case("content-length").then(|| value.trim().parse::<usize>().ok()).flatten()
+        }).unwrap_or(0);
+        let json_type = head.lines().any(|line| line.to_ascii_lowercase().starts_with("content-type: application/json"));
+        if !json_type || length == 0 || length > 4096 {
+            ("400 Bad Request", "text/plain", Vec::new())
+        } else {
+            while bytes.len() - header_end < length {
+                let n = stream.read(&mut buf).await?;
+                if n == 0 || bytes.len() + n > MAX { return Ok(()); }
+                bytes.extend_from_slice(&buf[..n]);
+            }
+            let cmd = std::str::from_utf8(&bytes[header_end..header_end + length]).ok().and_then(parse_cmd);
+            match cmd {
+                Some(cmd) => {
+                    let _ = cmds.send(cmd);
+                    wake();
+                    ("204 No Content", "text/plain", Vec::new())
+                }
+                None => ("400 Bad Request", "text/plain", Vec::new()),
+            }
+        }
+    } else {
+        ("404 Not Found", "text/plain", Vec::new())
+    };
+    let response = format!("HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'\r\nConnection: close\r\n\r\n", body.len());
+    stream.write_all(response.as_bytes()).await?;
+    stream.write_all(&body).await
 }
 
 async fn run(
@@ -516,6 +646,34 @@ fn parse_cmd(text: &str) -> Option<Cmd> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn mobile_link_requires_token_and_queues_commands() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (_state_tx, state) = watch::channel(Snapshot::default());
+        let (cmds, received) = unbounded();
+        tokio::spawn(async move {
+            for _ in 0..2 {
+                let (stream, _) = listener.accept().await.unwrap();
+                mobile_request(stream, "secret", state.clone(), cmds.clone(), Arc::new(|| {})).await.unwrap();
+            }
+        });
+        let mut wrong = tokio::net::TcpStream::connect(addr).await.unwrap();
+        wrong.write_all(b"GET /wrong/state HTTP/1.1\r\nHost: localhost\r\n\r\n").await.unwrap();
+        let mut response = Vec::new();
+        wrong.read_to_end(&mut response).await.unwrap();
+        assert!(String::from_utf8_lossy(&response).starts_with("HTTP/1.1 404"));
+        let mut allowed = tokio::net::TcpStream::connect(addr).await.unwrap();
+        let body = br#"{"cmd":"next"}"#;
+        let request = format!("POST /secret/command HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n", body.len());
+        allowed.write_all(request.as_bytes()).await.unwrap();
+        allowed.write_all(body).await.unwrap();
+        response.clear();
+        allowed.read_to_end(&mut response).await.unwrap();
+        assert!(String::from_utf8_lossy(&response).starts_with("HTTP/1.1 204"));
+        assert_eq!(received.try_recv().unwrap(), Cmd::Next);
+    }
 
     #[test]
     fn commands_parse() {

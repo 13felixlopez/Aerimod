@@ -15,16 +15,18 @@ pub enum Mode {
     Cover,
     Video,
     Lyrics,
+    Party,
 }
 
 impl Mode {
-    pub const ALL: [Self; 3] = [Self::Cover, Self::Video, Self::Lyrics];
+    pub const ALL: [Self; 4] = [Self::Cover, Self::Video, Self::Lyrics, Self::Party];
 
     pub fn key(self) -> &'static str {
         match self {
             Self::Cover => "cover",
             Self::Video => "video",
             Self::Lyrics => "lyrics",
+            Self::Party => "party",
         }
     }
 
@@ -40,6 +42,7 @@ impl Mode {
             Self::Cover => crate::tr!("settings-cast-cover"),
             Self::Video => crate::tr!("settings-cast-video"),
             Self::Lyrics => crate::tr!("settings-cast-lyrics"),
+            Self::Party => crate::tr!("settings-cast-party"),
         }
     }
 }
@@ -102,6 +105,7 @@ pub struct Text {
     pub cover: String,
     pub lines: Vec<String>,
     pub active: Option<usize>,
+    pub next: String,
 }
 
 #[derive(Default)]
@@ -193,6 +197,7 @@ impl Sender {
                 "type": "presentation", "mode": text.mode.key(), "track": text.track,
                 "title": text.title, "artist": text.artist, "cover": text.cover,
                 "lines": text.lines, "active": text.active,
+                "next": text.next,
             }))?;
             self.text = Some(text.clone());
             self.next_refresh = Some(now + Duration::from_secs(2));

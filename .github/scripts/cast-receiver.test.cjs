@@ -4,7 +4,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 const vm = require("node:vm");
 
-test("the receiver switches between cover, video, and lyrics", () => {
+test("the receiver switches between cover, video, lyrics, and party", () => {
   const elements = new Map();
   let listener;
   const namespace = "urn:x-cast:local.aira.mod.presentation";
@@ -28,6 +28,7 @@ test("the receiver switches between cover, video, and lyrics", () => {
     },
   };
   const document = {
+    body: { classList: { toggle() {} } },
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, newElement());
       return elements.get(id);
@@ -62,6 +63,11 @@ test("the receiver switches between cover, video, and lyrics", () => {
   assert.equal(lyrics.hidden, false);
   assert.equal(lyrics.children[1].textContent, "<Two>");
   assert.equal(lyrics.children[1].classList.active, true);
+
+  send({ type: "presentation", mode: "party", track: "a", lines: ["Sing"], active: 0, next: "Next song" });
+  assert.equal(lyrics.hidden, false);
+  assert.equal(elements.get("next").hidden, false);
+  assert.equal(elements.get("next").textContent, "A continuación: Next song");
 
   send({ type: "presentation", mode: "lyrics", track: "b", lines: [] });
   assert.equal(lyrics.hidden, true);

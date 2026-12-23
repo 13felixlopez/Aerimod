@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control móvil · Aira mod</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #17131c; color: #f8f3fa; }
+    main { max-width: 32rem; margin: auto; padding: 1.5rem; }
+    h1 { font-size: 1.5rem; }
+    img { display: block; width: min(70vw, 18rem); aspect-ratio: 1; object-fit: cover; border-radius: 1rem; margin: 2rem auto; }
+    #title { font-size: 1.4rem; font-weight: 700; text-align: center; }
+    #artist, #status { text-align: center; color: #d2bedc; }
+    .controls { display: flex; justify-content: center; gap: 1rem; margin: 1.5rem 0; }
+    button { min-width: 4rem; min-height: 3.5rem; border: 0; border-radius: .8rem; background: #b66ae6; color: #17131c; font-size: 1.4rem; cursor: pointer; }
+    label { display: block; margin: 1.3rem 0; }
+    input { display: block; width: 100%; margin-top: .6rem; accent-color: #b66ae6; }
+    ol { padding-left: 1.5rem; }
+    li { padding: .5rem 0; }
+    li button { min-height: 2.5rem; min-width: 2.5rem; font-size: 1rem; margin-right: .5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Aira mod</h1>
+    <p id="status">Conectando…</p>
+    <img id="cover" alt="Portada" hidden>
+    <div id="title"></div>
+    <p id="artist"></p>
+    <div class="controls">
+      <button data-command="prev" aria-label="Anterior">⏮</button>
+      <button id="toggle" data-command="toggle" aria-label="Reproducir o pausar">⏯</button>
+      <button data-command="next" aria-label="Siguiente">⏭</button>
+    </div>
+    <label>Posición <input id="seek" type="range" min="0" value="0"></label>
+    <label>Volumen <input id="volume" type="range" min="0" max="100" value="100"></label>
+    <h2>A continuación</h2>
+    <ol id="queue"></ol>
+  </main>
+  <script>
+    "use strict";
+    const $ = id => document.getElementById(id);
+    async function command(cmd, value, id) {
+      try {
+        const response = await fetch("command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cmd, value, id }) });
+        if (!response.ok) throw new Error();
+        await refresh();
+      } catch { $("status").textContent = "No se pudo enviar el comando"; }
+    }
+    document.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", () => command(button.dataset.command)));
+    $("volume").addEventListener("change", event => command("set_volume", Number(event.target.value) / 100));
+    $("seek").addEventListener("change", event => command("seek", Number(event.target.value)));
+    async function refresh() {
+      try {
+        const response = await fetch("state", { cache: "no-store" });
+        if (!response.ok) throw new Error();
+        const state = await response.json();
+        $("status").textContent = state.playing ? "Reproduciendo" : "En pausa";
+        $("title").textContent = state.title || "Sin canción";
+        $("artist").textContent = state.artist || "";
+        $("cover").hidden = !state.cover_url;
+        if (state.cover_url && $("cover").src !== state.cover_url) $("cover").src = state.cover_url;
+        if (document.activeElement !== $("volume")) $("volume").value = Math.round(state.volume * 100);
+        if (document.activeElement !== $("seek")) {
+          $("seek").max = state.duration || 0;
+          $("seek").value = Math.min(state.position, state.duration || 0);
+        }
+        $("queue").replaceChildren();
+        for (const song of state.up_next.slice(0, 10)) {
+          const row = document.createElement("li");
+          const play = document.createElement("button");
+          play.textContent = "▶";
+          play.setAttribute("aria-label", "Reproducir " + song.title);
+          play.addEventListener("click", () => command("jump", song.index, song.id));
+          row.append(play, document.createTextNode(song.title + " · " + song.artist));
+          $("queue").append(row);
+        }
+      } catch { $("status").textContent = "Sin conexión con Aira mod"; }
+    }
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

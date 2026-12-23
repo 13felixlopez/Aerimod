@@ -439,6 +439,10 @@ settings-app-icon-warp = Warp
 
 settings-stream-deck = Stream Deck
 settings-stream-deck-desc = Let a Stream Deck plugin on this computer control playback.
+settings-mobile-remote = Control from your phone
+settings-mobile-remote-desc = Open the private link below on a phone on the same Wi-Fi network. Turn this off to close access.
+settings-mobile-remote-link = Open this link on your phone:
+settings-mobile-remote-copy = Copy link
 settings-lastfm-connected = Scrobbling what you play to { $name }'s profile.
 settings-lastfm-allow = Allow Aira mod on the Last.fm page that opened in your browser.
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
@@ -580,6 +584,7 @@ settings-cast-screen = Show on Chromecast
 settings-cast-cover = Cover art
 settings-cast-video = Video
 settings-cast-lyrics = Lyrics
+settings-cast-party = Party mode
 settings-cast-receiver-required = Video and lyrics require an Aira mod Cast receiver ID.
 settings-cast-receiver-title = Configure Chromecast receiver
 settings-cast-receiver-id = Cast application ID

@@ -165,15 +165,22 @@ impl App {
     /// socket open only while the setting is on. Runs every frame; clients are told only
     /// when the snapshot changes.
     pub(super) fn sync_remote(&mut self, ctx: &egui::Context) {
-        if !self.remote_enabled {
+        if !self.remote_enabled && !self.mobile_enabled {
             if self.remote.is_running() {
                 self.remote.stop();
             }
+            self.remote.stop_mobile();
             return;
         }
         if !self.remote.is_running() {
             let wake = ctx.clone();
             self.remote.start(move || wake.request_repaint());
+        }
+        if self.mobile_enabled {
+            let wake = ctx.clone();
+            self.remote.start_mobile(move || wake.request_repaint());
+        } else {
+            self.remote.stop_mobile();
         }
         let up_next = self.remote.up_next(self.queue.entries.iter().map(|e| &e.track), self.queue.index);
         let track = self.playing_track();
@@ -200,7 +207,7 @@ impl App {
         });
         // The window may be hidden, and nothing else would move the position along. Only
         // for a client: with none connected, nobody sees it.
-        if self.playing() && self.remote.has_clients() {
+        if self.playing() && (self.remote.has_clients() || self.mobile_enabled) {
             ctx.request_repaint_after(Duration::from_secs(1));
         }
     }

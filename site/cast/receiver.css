@@ -40,3 +40,10 @@ h1 { margin: 0; font-size: 4vw; overflow-wrap: anywhere; }
 p { margin: .55em 0; color: #dbcbe5; }
 #lyrics p { font-size: 2.1vw; line-height: 1.2; overflow-wrap: anywhere; }
 #lyrics .active { color: #fff; font-weight: 750; }
+body.party { background: radial-gradient(circle at 28% 38%, #593074, #17111d 62%); }
+.party #cover { width: min(30vw, 54vh); box-shadow: 0 1.5vw 5vw #0009; }
+.party #song { max-width: 55vw; }
+.party #lyrics { max-height: 35vh; overflow: hidden; }
+.party #lyrics p { font-size: 2.35vw; }
+.party #lyrics p:not(.active) { opacity: .55; }
+.party #next { margin-top: 2em; font-size: 1.55vw; }

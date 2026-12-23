@@ -757,7 +757,12 @@ impl App {
                 .map_or_else(String::new, |thumb| thumb.url.clone()),
             ..Default::default()
         };
-        if mode == Mode::Lyrics
+        if mode == Mode::Party {
+            text.next = self.queue.index
+                .and_then(|index| self.queue.entries.get(index + 1))
+                .map_or_else(String::new, |entry| entry.track.title.chars().take(100).collect());
+        }
+        if matches!(mode, Mode::Lyrics | Mode::Party)
             && let Some((id, _)) = &self.lyrics
             && (id == &track.id || self.playing_id() == Some(id.as_str()))
             && let Some(lyrics) = self.lyric_choice()
@@ -802,7 +807,7 @@ impl App {
                 }
                 ctx.request_repaint_after(Duration::from_millis(80));
             }
-            crate::cast_screen::Mode::Lyrics => ctx.request_repaint_after(Duration::from_millis(100)),
+            crate::cast_screen::Mode::Lyrics | crate::cast_screen::Mode::Party => ctx.request_repaint_after(Duration::from_millis(100)),
             crate::cast_screen::Mode::Cover => {}
         }
     }
@@ -1101,7 +1106,7 @@ impl App {
         if playing && !heard && self.lyrics_ask.waiting() {
             ctx.request_repaint_after(super::lyrics_ask::STALLED);
         }
-        let casting_lyrics = self.cast_screen_mode() == crate::cast_screen::Mode::Lyrics;
+        let casting_lyrics = matches!(self.cast_screen_mode(), crate::cast_screen::Mode::Lyrics | crate::cast_screen::Mode::Party);
         let seen = super::lyrics_ask::Seen { on_screen: self.lyrics_on_screen() || casting_lyrics, hidden: self.window_hidden && !casting_lyrics, playing: heard };
         match self.lyrics_ask.poll(now, seen) {
             super::lyrics_ask::Due::Now(track) => {

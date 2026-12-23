@@ -1,6 +1,6 @@
 [package]
 name = "aira-mod"
-version = "0.5.4"
+version = "0.5.5"
 edition = "2024"
 license = "GPL-3.0-only"
 repository = "https://github.com/13felixlopez/Aerimod"
@@ -19,6 +19,7 @@ futures-util = { version = "0.3.34", default-features = false, features = ["std"
 egui_extras = { version = "0.37.0", default-features = false, features = ["image"] }
 env_logger = { version = "0.11.11", default-features = false, features = ["humantime"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+qrcode = "0.14.1"
 localzone = "0.3.1"
 log = "0.4.34"
 memmap2 = "0.9.11"

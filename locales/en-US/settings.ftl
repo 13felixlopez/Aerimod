@@ -443,6 +443,7 @@ settings-mobile-remote = Control from your phone
 settings-mobile-remote-desc = Open the private link below on a phone on the same Wi-Fi network. Turn this off to close access.
 settings-mobile-remote-link = Open this link on your phone:
 settings-mobile-remote-copy = Copy link
+settings-mobile-remote-scan = Scan this QR code with your phone camera.
 settings-lastfm-connected = Scrobbling what you play to { $name }'s profile.
 settings-lastfm-allow = Allow Aira mod on the Last.fm page that opened in your browser.
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.

@@ -8,7 +8,7 @@
 #define AppName "Aira mod"
 ; A nightly build passes its own: iscc /DAppVersion=0.2.34-nightly.20261110
 #ifndef AppVersion
-  #define AppVersion "0.5.4"
+  #define AppVersion "0.5.5"
 #endif
 #define AppExe "aira-mod.exe"
 #ifdef Arm64

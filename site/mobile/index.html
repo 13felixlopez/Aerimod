@@ -5,38 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Control móvil · Aira mod</title>
   <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: #17131c; color: #f8f3fa; }
-    main { max-width: 32rem; margin: auto; padding: 1.5rem; }
-    h1 { font-size: 1.5rem; }
-    img { display: block; width: min(70vw, 18rem); aspect-ratio: 1; object-fit: cover; border-radius: 1rem; margin: 2rem auto; }
-    #title { font-size: 1.4rem; font-weight: 700; text-align: center; }
-    #artist, #status { text-align: center; color: #d2bedc; }
-    .controls { display: flex; justify-content: center; gap: 1rem; margin: 1.5rem 0; }
-    button { min-width: 4rem; min-height: 3.5rem; border: 0; border-radius: .8rem; background: #b66ae6; color: #17131c; font-size: 1.4rem; cursor: pointer; }
-    label { display: block; margin: 1.3rem 0; }
-    input { display: block; width: 100%; margin-top: .6rem; accent-color: #b66ae6; }
-    ol { padding-left: 1.5rem; }
-    li { padding: .5rem 0; }
-    li button { min-height: 2.5rem; min-width: 2.5rem; font-size: 1rem; margin-right: .5rem; }
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; --ink: #f8f4ff; --muted: #b9aec8; --accent: #d99bff; --panel: #201a2b; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; color: var(--ink); background: radial-gradient(ellipse at 50% -12%, #704b8e 0, #241b31 35%, #100e16 78%); }
+    main { width: min(100% - 2rem, 34rem); margin: auto; padding: 1.1rem 0 2.5rem; }
+    header { display: flex; align-items: center; gap: .75rem; padding: .4rem .25rem 1.5rem; }
+    .mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .8rem; background: linear-gradient(145deg, #e4b2ff, #9251c1); color: #21112b; font-weight: 900; box-shadow: 0 .5rem 2rem #05020866; }
+    h1 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+    .eyebrow { margin: .15rem 0 0; color: var(--muted); font-size: .78rem; }
+    .card { padding: 1rem; border: 1px solid #ffffff14; border-radius: 1.4rem; background: #1e1829d9; box-shadow: 0 1.2rem 4rem #05020855; backdrop-filter: blur(18px); }
+    .art { position: relative; overflow: hidden; width: min(76vw, 20rem); aspect-ratio: 1; margin: .2rem auto 1.4rem; border-radius: 1.1rem; background: linear-gradient(145deg, #382645, #17121e); box-shadow: 0 1rem 2.5rem #05020866; }
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    #title { overflow: hidden; margin-top: .25rem; font-size: 1.35rem; font-weight: 750; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    #artist, #status { margin: .35rem 0; color: var(--muted); text-align: center; }
+    #status { font-size: .78rem; }
+    .controls { display: flex; justify-content: center; gap: .8rem; margin: 1.2rem 0 1rem; }
+    button { min-width: 3.35rem; min-height: 3.35rem; border: 1px solid #ffffff18; border-radius: 1rem; background: #30243e; color: var(--ink); font-size: 1.2rem; cursor: pointer; transition: transform .15s, background .15s; }
+    button:hover { background: #49325b; transform: translateY(-1px); }
+    .controls button:nth-child(2) { min-width: 4.4rem; background: var(--accent); color: #27142f; font-size: 1.4rem; }
+    .range { display: grid; grid-template-columns: 1.5rem 1fr; align-items: center; gap: .65rem; margin-top: .9rem; color: var(--muted); }
+    label { display: block; margin: 0; font-size: .78rem; }
+    input { display: block; width: 100%; margin-top: .3rem; accent-color: var(--accent); }
+    .queue-card { margin-top: 1rem; padding: 1.1rem; border: 1px solid #ffffff10; border-radius: 1.2rem; background: #17131fbb; }
+    h2 { margin: 0 0 .8rem; font-size: 1rem; }
+    ol { margin: 0; padding: 0; list-style: none; }
+    li { display: flex; align-items: center; gap: .65rem; padding: .65rem 0; border-top: 1px solid #ffffff0d; color: #dfd6e5; font-size: .88rem; }
+    li button { flex: 0 0 2.25rem; min-width: 2.25rem; min-height: 2.25rem; border-radius: .7rem; font-size: .9rem; }
+    .empty { color: var(--muted); font-size: .85rem; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Aira mod</h1>
-    <p id="status">Conectando…</p>
-    <img id="cover" alt="Portada" hidden>
-    <div id="title"></div>
-    <p id="artist"></p>
-    <div class="controls">
-      <button data-command="prev" aria-label="Anterior">⏮</button>
-      <button id="toggle" data-command="toggle" aria-label="Reproducir o pausar">⏯</button>
-      <button data-command="next" aria-label="Siguiente">⏭</button>
-    </div>
-    <label>Posición <input id="seek" type="range" min="0" value="0"></label>
-    <label>Volumen <input id="volume" type="range" min="0" max="100" value="100"></label>
-    <h2>A continuación</h2>
-    <ol id="queue"></ol>
+    <header><div class="mark">A</div><div><h1>Aira mod</h1><p class="eyebrow">Control remoto local</p></div></header>
+    <section class="card">
+      <p id="status">Conectando…</p>
+      <div class="art"><img id="cover" alt="Portada" hidden></div>
+      <div id="title"></div>
+      <p id="artist"></p>
+      <div class="controls">
+        <button data-command="prev" aria-label="Anterior">⏮</button>
+        <button id="toggle" data-command="toggle" aria-label="Reproducir o pausar">⏯</button>
+        <button data-command="next" aria-label="Siguiente">⏭</button>
+      </div>
+      <div class="range"><span>↔</span><label>Posición<input id="seek" type="range" min="0" value="0"></label></div>
+      <div class="range"><span>♬</span><label>Volumen<input id="volume" type="range" min="0" max="100" value="100"></label></div>
+    </section>
+    <section class="queue-card"><h2>A continuación</h2><ol id="queue"><li class="empty">La cola aparecerá aquí</li></ol></section>
   </main>
   <script>
     "use strict";

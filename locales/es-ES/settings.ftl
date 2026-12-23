@@ -351,6 +351,7 @@ settings-mobile-remote = Control desde el móvil
 settings-mobile-remote-desc = Abre el enlace privado en un móvil conectado a la misma red Wi-Fi. Desactiva esta opción para cerrar el acceso.
 settings-mobile-remote-link = Abre este enlace en el móvil:
 settings-mobile-remote-copy = Copiar enlace
+settings-mobile-remote-scan = Escanea este código QR con la cámara del móvil.
 settings-lastfm-connected = Haciendo scrobble de lo que reproduces al perfil de { $name }.
 settings-lastfm-allow = Autoriza Aira mod en la página de Last.fm que se abrió en el navegador.
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.

@@ -4774,11 +4774,33 @@ fn settings_connections(app: &mut App, ui: &mut Ui) {
         });
         if mobile_enabled && let Some(url) = app.remote.mobile_url() {
             ui.label(tr!("settings-mobile-remote-link"));
-            ui.horizontal(|ui| {
-                ui.label(url);
-                if ui.button(tr!("settings-mobile-remote-copy")).clicked() {
-                    ui.ctx().copy_text(url.to_owned());
+            let key = egui::Id::unique("aira-mobile-remote-qr");
+            let texture = ui.ctx().data_mut(|data| {
+                let cached = data.get_temp::<(String, egui::TextureHandle)>(key);
+                if cached.as_ref().is_some_and(|(old, _)| old == url) {
+                    return cached.map(|(_, texture)| texture);
                 }
+                let Ok(code) = qrcode::QrCode::new(url.as_bytes()) else { return None };
+                let image = code.render::<image::Luma<u8>>().quiet_zone(true).module_dimensions(5, 5).build();
+                let texture = ui.ctx().load_texture(
+                    "aira-mobile-remote-qr",
+                    egui::ColorImage::from_gray([image.width() as usize, image.height() as usize], image.as_raw()),
+                    egui::TextureOptions::NEAREST,
+                );
+                data.insert_temp(key, (url.to_owned(), texture.clone()));
+                Some(texture)
+            });
+            ui.horizontal(|ui| {
+                if let Some(texture) = texture {
+                    ui.add(egui::Image::from_texture(&texture).fit_to_exact_size(egui::vec2(180.0, 180.0)));
+                }
+                ui.vertical(|ui| {
+                    ui.label(tr!("settings-mobile-remote-scan"));
+                    ui.label(url);
+                    if ui.button(tr!("settings-mobile-remote-copy")).clicked() {
+                        ui.ctx().copy_text(url.to_owned());
+                    }
+                });
             });
         }
         divider(ui);
